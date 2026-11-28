@@ -353,6 +353,59 @@
   white-space: nowrap;
 }
 
+/* Fixed-size autosave status — always reserves space; never a toast/card. */
+.admin-place-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.35em;
+}
+
+.admin-place-title-text {
+  min-width: 0;
+}
+
+.admin-autosave-icon {
+  box-sizing: border-box;
+  flex: 0 0 1.15rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--admin-muted, #6b7c78);
+  line-height: 0;
+}
+
+.admin-autosave-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  display: block;
+}
+
+.admin-autosave-icon--idle {
+  opacity: 0.35;
+}
+
+.admin-autosave-icon--pending {
+  color: var(--admin-teal, #2a9d8f);
+  animation: admin-autosave-spin 0.85s linear infinite;
+}
+
+.admin-autosave-icon--saved {
+  color: var(--admin-ready, #1f8a7a);
+}
+
+.admin-autosave-icon--error {
+  color: var(--admin-danger, #b42318);
+}
+
+@keyframes admin-autosave-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .admin-tabs {
   display: flex;
   gap: 0.35rem;
