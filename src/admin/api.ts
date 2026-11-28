@@ -427,10 +427,40 @@ export async function fetchAdminBundle(
   }
 }
 
+function apiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message
+    if (typeof message === 'string' && message.trim()) return message
+  }
+  return fallback
+}
+
+/**
+ * Persist a place row. Prefer UPDATE for existing ids so RLS UPDATE policies
+ * apply (CEO / coworker DA edits). A blind upsert also evaluates INSERT
+ * WITH CHECK (`created_by = current admin`), which blocks editing another
+ * member's place even when UPDATE is allowed.
+ */
 export async function upsertPlaceApi(place: Place) {
   const client = requireClient()
-  const { error } = await client.from('places').upsert(placeToRow(place))
-  if (error) throw error
+  const row = placeToRow(place)
+
+  const { data, error: updateError } = await client
+    .from('places')
+    .update(row)
+    .eq('id', place.id)
+    .select('id')
+
+  if (updateError) {
+    throw new Error(apiErrorMessage(updateError, 'Place update failed'))
+  }
+  if (data && data.length > 0) return
+
+  const { error: insertError } = await client.from('places').insert(row)
+  if (insertError) {
+    throw new Error(apiErrorMessage(insertError, 'Place create failed'))
+  }
 }
 
 export async function upsertPlaceSafetyApi(place: Place, actorId: string) {
@@ -456,7 +486,9 @@ export async function upsertPlaceSafetyApi(place: Place, actorId: string) {
     completed: place.safety.completed,
     updated_by: actorId,
   })
-  if (error) throw error
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Safety save failed'))
+  }
 }
 
 export async function deletePlaceApi(id: string) {

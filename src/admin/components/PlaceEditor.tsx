@@ -94,7 +94,8 @@ export function PlaceEditor({
     [place],
   )
 
-  // Autosave drafts for DA (and CEO editing drafts)
+  // Autosave drafts for DA (and CEO editing drafts). Silent refresh — no Shell
+  // loading banner / toast card. Status is the fixed-size top icon only.
   useEffect(() => {
     if (!place || !session) return
     if (mode !== 'da' && !(mode === 'ceo' && place.status === 'draft')) return
@@ -113,7 +114,7 @@ export function PlaceEditor({
           photos: sortPhotosCoverFirst(snapshot.photos),
           updatedAt: new Date().toISOString(),
         },
-        { withSafety: false },
+        { withSafety: false, silent: true },
       )
         .then(() => setAutosaveState('saved'))
         .catch(() => setAutosaveState('error'))
@@ -192,7 +193,16 @@ export function PlaceEditor({
       if (!msg) setMsg('Saved to Supabase.')
       setAutosaveState('saved')
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : 'Save failed')
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : err &&
+              typeof err === 'object' &&
+              'message' in err &&
+              typeof (err as { message: unknown }).message === 'string'
+            ? (err as { message: string }).message
+            : 'Save failed'
+      setMsg(message)
     } finally {
       setBusy(false)
     }
@@ -379,14 +389,18 @@ export function PlaceEditor({
   ]
   if (showSafetyTab) tabs.push({ id: 'safety', label: 'Safety' })
 
-  const autosaveLabel =
+  // Reserve icon slot whenever this editor can autosave drafts so idle ↔
+  // saving ↔ saved never reflows the page head.
+  const showAutosaveSlot =
+    (mode === 'da' || mode === 'ceo') && place.status === 'draft'
+  const autosaveTitle =
     autosaveState === 'pending'
-      ? 'Autosaving…'
+      ? 'Saving…'
       : autosaveState === 'saved'
-        ? 'Draft autosaved'
+        ? 'Saved'
         : autosaveState === 'error'
           ? 'Autosave failed'
-          : null
+          : 'Autosave idle'
 
   return (
     <div>
@@ -395,13 +409,77 @@ export function PlaceEditor({
       </div>
       <div className="admin-page-head">
         <div>
-          <h1>{place.nameEn || 'Untitled place'}</h1>
+          <h1 className="admin-place-title">
+            <span className="admin-place-title-text">
+              {place.nameEn || 'Untitled place'}
+            </span>
+            {showAutosaveSlot && (
+              <span
+                className={`admin-autosave-icon admin-autosave-icon--${autosaveState}`}
+                title={autosaveTitle}
+                aria-label={autosaveTitle}
+                role="status"
+              >
+                {autosaveState === 'pending' ? (
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="5.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeDasharray="20 10"
+                    />
+                  </svg>
+                ) : autosaveState === 'saved' ? (
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M3.5 8.2 6.4 11l6.1-6.2"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : autosaveState === 'error' ? (
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M8 3.2v6.2M8 12.2h.01"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.75"
+                      strokeLinecap="round"
+                    />
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="2"
+                      fill="currentColor"
+                      opacity="0.35"
+                    />
+                  </svg>
+                )}
+              </span>
+            )}
+          </h1>
           <p>
             <StatusChip status={place.status} />{' '}
             <span className="admin-owner-pill" title="Whose work this place is">
               Whose work: {place.ownerLabel}
             </span>
-            {autosaveLabel ? ` · ${autosaveLabel}` : ''}
           </p>
         </div>
         <div className="admin-actions" style={{ marginTop: 0 }}>

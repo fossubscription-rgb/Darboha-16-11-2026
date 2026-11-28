@@ -41,10 +41,14 @@ type Ctx = {
   waitlist: WaitlistRow[]
   loading: boolean
   error: string | null
-  refresh: () => Promise<void>
+  refresh: (opts?: { silent?: boolean }) => Promise<void>
   savePlace: (
     place: Place,
-    opts?: { withSafety?: boolean; activity?: { action: string; summary: string } },
+    opts?: {
+      withSafety?: boolean
+      silent?: boolean
+      activity?: { action: string; summary: string }
+    },
   ) => Promise<void>
   removePlace: (
     id: string,
@@ -92,13 +96,15 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (opts?: { silent?: boolean }) => {
     if (!session) {
       setStore(emptyStore())
       setWaitlist([])
       return
     }
-    setLoading(true)
+    // Silent refreshes (autosave) must not toggle the Shell loading banner —
+    // that banner was the floating "card" users saw on every draft keystroke.
+    if (!opts?.silent) setLoading(true)
     setError(null)
     try {
       const bundle = await fetchAdminBundle(session.roleKey)
@@ -114,7 +120,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         err instanceof Error ? err.message : 'Failed to load admin data'
       setError(message)
     } finally {
-      setLoading(false)
+      if (!opts?.silent) setLoading(false)
     }
   }, [session])
 
@@ -127,6 +133,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       place: Place,
       opts?: {
         withSafety?: boolean
+        silent?: boolean
         activity?: { action: string; summary: string }
       },
     ) => {
@@ -137,7 +144,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (opts?.activity) {
         await logActivityApi(opts.activity.action, opts.activity.summary)
       }
-      await refresh()
+      await refresh({ silent: opts?.silent })
     },
     [refresh, session],
   )
