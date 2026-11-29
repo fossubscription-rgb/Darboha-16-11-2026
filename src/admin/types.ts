@@ -58,6 +58,8 @@ export type Place = {
   /** Role key of the creator (da1/da2/ceo/…). */
   ownerRoleKey?: RoleKey | 'social' | string
   status: PlaceStatus
+  /** Public URL slug from English name; null → `/places/:id` fallback. */
+  slug: string | null
   nameEn: string
   nameAr: string
   summaryEn: string

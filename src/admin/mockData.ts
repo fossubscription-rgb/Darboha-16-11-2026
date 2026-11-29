@@ -27,6 +27,7 @@ export function blankPlace(ownerId: string, ownerLabel: string): Place {
     createdBy: ownerId,
     ownerLabel,
     status: 'draft',
+    slug: null,
     nameEn: '',
     nameAr: '',
     summaryEn: '',

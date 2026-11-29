@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import MarketingApp from './App'
 import BrandingPage from './BrandingPage'
+import PlacePage from './PlacePage'
 import { type Lang } from './i18n'
 import { readLangFromUrl } from './seo'
 
@@ -49,6 +50,7 @@ export default function RootApp() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<MarketingApp />} />
+        <Route path="/places/:slugOrId" element={<PlacePage />} />
         <Route path="/branding" element={<BrandingRoute />} />
         <Route
           path="/admin/*"
