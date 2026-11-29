@@ -73,7 +73,7 @@ export function Shell() {
             <div className="wordmark">Darboha Admin</div>
           </div>
           <p className="role-pill">
-            {ROLE_LABEL[session.roleKey]} · {session.displayName}
+            {session.displayName} · {ROLE_LABEL[session.roleKey]}
           </p>
         </div>
         <nav className="admin-nav" aria-label="Admin">
