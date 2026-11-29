@@ -18,7 +18,7 @@ import type {
   PlaceAmenity,
   PlacePhoto,
   RoleKey,
-  VehicleAccess,
+  VehicleAccessValue,
 } from '../types'
 import { StatusChip } from './StatusChip'
 import { ClinicMapPicker } from './ClinicMapPicker'
@@ -32,7 +32,8 @@ import {
 
 type Mode = 'da' | 'safety' | 'ceo' | 'readonly'
 
-const VEHICLE_OPTIONS: { value: VehicleAccess; label: string }[] = [
+const VEHICLE_OPTIONS: { value: VehicleAccessValue; label: string }[] = [
+  { value: '', label: 'Select…' },
   { value: 'two_wd', label: '2WD OK' },
   { value: 'four_wd', label: '4WD recommended' },
   { value: 'four_x4_recommended', label: '4x4 recommended' },
@@ -248,6 +249,11 @@ export function PlaceEditor({
 
   async function markReady() {
     if (!place || !session) return
+    if (!place.vehicleAccess) {
+      setMsg('Choose vehicle access before Ready.')
+      setTab('access')
+      return
+    }
     const err = safetyComplete(place)
     if (err) {
       setMsg(err)
@@ -283,6 +289,11 @@ export function PlaceEditor({
     if (!place) return
     if (place.status !== 'ready') {
       setMsg('Only Ready places can be published.')
+      return
+    }
+    if (!place.vehicleAccess) {
+      setMsg('Choose vehicle access before Publish.')
+      setTab('access')
       return
     }
     const err = safetyComplete(place)
@@ -819,12 +830,15 @@ export function PlaceEditor({
               <select
                 value={place.vehicleAccess}
                 disabled={!daEditable}
+                required
                 onChange={(e) =>
-                  patch({ vehicleAccess: e.target.value as VehicleAccess })
+                  patch({
+                    vehicleAccess: e.target.value as VehicleAccessValue,
+                  })
                 }
               >
                 {VEHICLE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
+                  <option key={o.value || 'empty'} value={o.value}>
                     {o.label}
                   </option>
                 ))}

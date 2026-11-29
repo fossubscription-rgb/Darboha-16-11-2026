@@ -31,7 +31,13 @@ export function daRequiredProgress(place: Place): RequiredProgress {
     { label: 'Start place AR', ok: !!place.startPlaceAr.trim() },
     { label: 'End place EN', ok: !!place.endPlaceEn.trim() },
     { label: 'End place AR', ok: !!place.endPlaceAr.trim() },
-    { label: 'Vehicle access', ok: !!place.vehicleAccess },
+    {
+      label: 'Vehicle access',
+      ok: place.vehicleAccess === 'two_wd' ||
+        place.vehicleAccess === 'four_wd' ||
+        place.vehicleAccess === 'four_x4_recommended' ||
+        place.vehicleAccess === 'other',
+    },
     { label: 'Access notes EN', ok: !!place.accessNotesEn.trim() },
     { label: 'Access notes AR', ok: !!place.accessNotesAr.trim() },
     {

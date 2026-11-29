@@ -15,6 +15,7 @@ import type {
   RoleKey,
   Session,
   VehicleAccess,
+  VehicleAccessValue,
 } from './types'
 
 export type WaitlistRow = {
@@ -54,7 +55,7 @@ type PlaceRow = {
   amenities_notes_en: string
   amenities_notes_ar: string
   fragile: boolean
-  vehicle_access: VehicleAccess
+  vehicle_access: VehicleAccess | null
   access_notes_en: string
   access_notes_ar: string
   trailhead_notes_en: string
@@ -188,7 +189,7 @@ function mapPlace(row: PlaceRow): Place {
     amenitiesNotesEn: row.amenities_notes_en ?? '',
     amenitiesNotesAr: row.amenities_notes_ar ?? '',
     fragile: row.fragile,
-    vehicleAccess: row.vehicle_access,
+    vehicleAccess: (row.vehicle_access ?? '') as VehicleAccessValue,
     accessNotesEn: row.access_notes_en,
     accessNotesAr: row.access_notes_ar,
     trailheadNotesEn: row.trailhead_notes_en,
@@ -255,7 +256,7 @@ function placeToRow(place: Place) {
     amenities_notes_en: place.amenitiesNotesEn,
     amenities_notes_ar: place.amenitiesNotesAr,
     fragile: place.fragile,
-    vehicle_access: place.vehicleAccess,
+    vehicle_access: place.vehicleAccess || null,
     access_notes_en: place.accessNotesEn,
     access_notes_ar: place.accessNotesAr,
     trailhead_notes_en: place.trailheadNotesEn,

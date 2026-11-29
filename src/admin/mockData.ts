@@ -46,7 +46,7 @@ export function blankPlace(ownerId: string, ownerLabel: string): Place {
     amenitiesNotesEn: '',
     amenitiesNotesAr: '',
     fragile: false,
-    vehicleAccess: 'four_wd',
+    vehicleAccess: '',
     accessNotesEn: '',
     accessNotesAr: '',
     trailheadNotesEn: '',
