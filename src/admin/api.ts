@@ -1,4 +1,5 @@
 import { getAdminToken, setAdminToken, supabase } from '../lib/supabase'
+import { ensurePlaceSlug } from '../lib/publicPlaces'
 import { formatPlaceOwner } from './constants'
 import { sortPhotosCoverFirst } from './store'
 import type {
@@ -33,6 +34,7 @@ type PlaceRow = {
   id: string
   created_by: string
   status: PlaceStatus
+  slug: string | null
   name_en: string
   name_ar: string
   summary_en: string
@@ -153,6 +155,7 @@ function mapPlace(row: PlaceRow): Place {
     ownerLabel: formatPlaceOwner(owner?.display_name, owner?.role_key),
     ownerRoleKey: owner?.role_key,
     status: row.status,
+    slug: row.slug?.trim() || null,
     nameEn: row.name_en,
     nameAr: row.name_ar,
     summaryEn: row.summary_en,
@@ -222,10 +225,17 @@ function mapPlace(row: PlaceRow): Place {
 }
 
 function placeToRow(place: Place) {
+  const slug = ensurePlaceSlug({
+    id: place.id,
+    slug: place.slug,
+    nameEn: place.nameEn,
+    status: place.status,
+  })
   return {
     id: place.id,
     created_by: place.createdBy,
     status: place.status,
+    slug,
     name_en: place.nameEn,
     name_ar: place.nameAr,
     summary_en: place.summaryEn,
@@ -357,7 +367,7 @@ export async function fetchAdminBundle(
   const placesQuery = client
     .from('places')
     .select(
-      `id, created_by, status, name_en, name_ar, summary_en, summary_ar, region, difficulty,
+      `id, created_by, status, slug, name_en, name_ar, summary_en, summary_ar, region, difficulty,
        season_from, season_to, distance_km, duration_text,
        start_place_en, start_place_ar, end_place_en, end_place_ar,
        nearby_amenities, amenities_notes_en, amenities_notes_ar,
