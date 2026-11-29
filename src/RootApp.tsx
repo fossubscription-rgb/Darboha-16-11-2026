@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import MarketingApp from './App'
 import BrandingPage from './BrandingPage'
+import HealthAndSafetyPage from './HealthAndSafetyPage'
+import HowItWorksPage from './HowItWorksPage'
 import NotFoundPage from './NotFoundPage'
 import PlacePage from './PlacePage'
 import TapPage from './TapPage'
@@ -55,6 +57,32 @@ export default function RootApp() {
         <Route path="/places/:slugOrId" element={<PlacePage />} />
         <Route path="/tap" element={<TapPage />} />
         <Route path="/404" element={<NotFoundPage />} />
+        <Route path="/Healthandsafety" element={<HealthAndSafetyPage />} />
+        <Route
+          path="/healthandsafety"
+          element={<Navigate to="/Healthandsafety" replace />}
+        />
+        <Route
+          path="/health-and-safety"
+          element={<Navigate to="/Healthandsafety" replace />}
+        />
+        <Route
+          path="/HealthAndSafety"
+          element={<Navigate to="/Healthandsafety" replace />}
+        />
+        <Route path="/Howitworks" element={<HowItWorksPage />} />
+        <Route
+          path="/howitworks"
+          element={<Navigate to="/Howitworks" replace />}
+        />
+        <Route
+          path="/how-it-works"
+          element={<Navigate to="/Howitworks" replace />}
+        />
+        <Route
+          path="/HowItWorks"
+          element={<Navigate to="/Howitworks" replace />}
+        />
         <Route path="/branding" element={<BrandingRoute />} />
         <Route
           path="/admin/*"

@@ -551,6 +551,25 @@
   max-width: 34rem;
 }
 
+.section-more {
+  margin: 1.35rem 0 0;
+}
+
+.text-link {
+  font-weight: 700;
+  color: var(--turquoise);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.safety .text-link {
+  color: var(--sand);
+}
+
+.how .text-link {
+  color: var(--sand);
+}
+
 .how-note {
   margin-top: 1.5rem;
   font-size: 0.95rem;

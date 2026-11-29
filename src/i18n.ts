@@ -57,6 +57,7 @@ type Copy = {
     title: string
     lede: string
     items: { title: string; body: string }[]
+    more: string
   }
   how: {
     eyebrow: string
@@ -64,6 +65,7 @@ type Copy = {
     lede: string
     steps: { title: string; body: string }[]
     note: string
+    more: string
   }
   team: {
     eyebrow: string
@@ -152,6 +154,7 @@ export const copy: Record<Lang, Copy> = {
           body: 'Pack out litter, protect falaj water, stay on paths, give wildlife distance.',
         },
       ],
+      more: 'Full Health & Safety guide',
     },
     how: {
       eyebrow: 'How it works',
@@ -172,6 +175,7 @@ export const copy: Record<Lang, Copy> = {
         },
       ],
       note: 'Marketing site now. Interactive map prototype next — we will not fake live GPS before it ships.',
+      more: 'See the full How it works',
     },
     team: {
       eyebrow: 'About Darboha',
@@ -254,6 +258,7 @@ export const copy: Record<Lang, Copy> = {
           body: 'احمل نفاياتك، احمِ مياه الأفلاج، التزم المسارات، واترك مسافة للحياة الفطرية.',
         },
       ],
+      more: 'دليل الصحة والسلامة الكامل',
     },
     how: {
       eyebrow: 'كيف يعمل',
@@ -274,6 +279,7 @@ export const copy: Record<Lang, Copy> = {
         },
       ],
       note: 'موقع تسويقي الآن. نموذج أولي تفاعلي للخريطة لاحقاً — لن ندّعي GPS حيّاً قبل أن يُطلق.',
+      more: 'اطلع على «كيف يعمل» بالكامل',
     },
     team: {
       eyebrow: 'عن دربها',

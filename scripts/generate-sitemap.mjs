@@ -50,27 +50,36 @@ function placePath(place) {
   return `/places/${place.id}`
 }
 
-function buildXml(places) {
-  const home = `  <url>
-    <loc>${ORIGIN}/</loc>
+function staticPageBlock(path, priority = '0.8') {
+  const loc = `${ORIGIN}${path}`
+  return `  <url>
+    <loc>${loc}</loc>
     <xhtml:link
       rel="alternate"
       hreflang="en"
-      href="${ORIGIN}/?lang=en"
+      href="${loc}?lang=en"
     />
     <xhtml:link
       rel="alternate"
       hreflang="ar"
-      href="${ORIGIN}/?lang=ar"
+      href="${loc}?lang=ar"
     />
     <xhtml:link
       rel="alternate"
       hreflang="x-default"
-      href="${ORIGIN}/"
+      href="${loc}"
     />
     <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <priority>${priority}</priority>
   </url>`
+}
+
+function buildXml(places) {
+  const home = staticPageBlock('/', '1.0')
+  const marketing = [
+    staticPageBlock('/Healthandsafety', '0.85'),
+    staticPageBlock('/Howitworks', '0.85'),
+  ]
 
   const placeBlocks = places.map((place) => {
     const loc = `${ORIGIN}${placePath(place)}`
@@ -96,7 +105,7 @@ function buildXml(places) {
   </url>`
   })
 
-  const body = placeBlocks.length ? `${home}\n${placeBlocks.join('\n')}` : home
+  const body = [home, ...marketing, ...placeBlocks].join('\n')
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset

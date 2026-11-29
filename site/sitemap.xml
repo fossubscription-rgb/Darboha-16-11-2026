@@ -23,4 +23,44 @@
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://darboha.vercel.app/Healthandsafety</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://darboha.vercel.app/Healthandsafety?lang=en"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="ar"
+      href="https://darboha.vercel.app/Healthandsafety?lang=ar"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://darboha.vercel.app/Healthandsafety"
+    />
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://darboha.vercel.app/Howitworks</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://darboha.vercel.app/Howitworks?lang=en"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="ar"
+      href="https://darboha.vercel.app/Howitworks?lang=ar"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://darboha.vercel.app/Howitworks"
+    />
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
 </urlset>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { joinWaitlistApi } from './admin/api'
 import { isSupabaseConfigured } from './lib/supabase'
 import { copy, type Lang } from './i18n'
@@ -155,8 +156,20 @@ function App() {
 
         <nav className="topnav" aria-label="Primary">
           <a href="#trails">{t.nav.trails}</a>
-          <a href="#safety">{t.nav.safety}</a>
-          <a href="#how">{t.nav.how}</a>
+          <Link
+            to={
+              lang === 'ar'
+                ? '/Healthandsafety?lang=ar'
+                : '/Healthandsafety?lang=en'
+            }
+          >
+            {t.nav.safety}
+          </Link>
+          <Link
+            to={lang === 'ar' ? '/Howitworks?lang=ar' : '/Howitworks?lang=en'}
+          >
+            {t.nav.how}
+          </Link>
           <a href="#about">{t.nav.about}</a>
           <a href="#waitlist" className="nav-cta">
             {t.nav.join}
@@ -341,6 +354,18 @@ function App() {
                 </li>
               ))}
             </ul>
+            <p className="section-more">
+              <Link
+                className="text-link"
+                to={
+                  lang === 'ar'
+                    ? '/Healthandsafety?lang=ar'
+                    : '/Healthandsafety?lang=en'
+                }
+              >
+                {t.safety.more}
+              </Link>
+            </p>
           </div>
           <figure className="safety-visual">
             <img
@@ -368,6 +393,16 @@ function App() {
                 ))}
               </ol>
               <p className="how-note">{t.how.note}</p>
+              <p className="section-more">
+                <Link
+                  className="text-link"
+                  to={
+                    lang === 'ar' ? '/Howitworks?lang=ar' : '/Howitworks?lang=en'
+                  }
+                >
+                  {t.how.more}
+                </Link>
+              </p>
             </div>
             <figure className="how-visual">
               <img
@@ -473,7 +508,20 @@ function App() {
           <div className="footer-links">
             <a href="#top">{t.footer.top}</a>
             <a href="#trails">{t.nav.trails}</a>
-            <a href="#safety">{t.nav.safety}</a>
+            <Link
+              to={
+                lang === 'ar'
+                  ? '/Healthandsafety?lang=ar'
+                  : '/Healthandsafety?lang=en'
+              }
+            >
+              {t.nav.safety}
+            </Link>
+            <Link
+              to={lang === 'ar' ? '/Howitworks?lang=ar' : '/Howitworks?lang=en'}
+            >
+              {t.nav.how}
+            </Link>
             <a href="#waitlist">{t.nav.join}</a>
           </div>
           <p className="footer-note">{t.footer.note}</p>
