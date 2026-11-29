@@ -107,7 +107,7 @@ export const copy: Record<Lang, Copy> = {
     hero: {
       brandAr: 'دربها',
       brandEn: 'Darboha',
-      tagline: '',
+      tagline: 'Every path has a story.',
       lede: 'Self-guided travel for Oman’s wild places — follow curated trails on an in-app map, without a tour guide. Clearer routes, safer habits, gentler footprints.',
       ctaPrimary: 'Join the waitlist',
       ctaSecondary: 'Explore trails',
@@ -192,7 +192,7 @@ export const copy: Record<Lang, Copy> = {
       emailLabel: 'Email',
     },
     footer: {
-      tagline: '',
+      tagline: 'Every path has a story.',
       note: 'Photos: Wikimedia Commons (Oman landscapes). Marketing site — product app coming later.',
       top: 'Top',
     },

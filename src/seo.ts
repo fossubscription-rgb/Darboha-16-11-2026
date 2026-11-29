@@ -7,9 +7,9 @@ export const OG_IMAGE_PATH = '/images/hero.jpg'
 
 export const seoCopy = {
   en: {
-    title: 'Darboha — Know the trail. Respect the land.',
+    title: 'Darboha — Every path has a story.',
     description:
-      'Darboha — know the trail, respect the land. Adventure guidance for hikers and travelers exploring Oman with curated, self-guided trails.',
+      'Darboha — Every path has a story. Adventure guidance for hikers and travelers exploring Oman with curated, self-guided trails.',
     ogLocale: 'en_US',
   },
   ar: {

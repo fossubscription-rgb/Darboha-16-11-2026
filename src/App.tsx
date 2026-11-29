@@ -211,7 +211,7 @@ function App() {
               />
             </h1>
             {t.hero.tagline ? (
-              <p className="hero-tagline" lang="ar">
+              <p className="hero-tagline" lang={lang === 'ar' ? 'ar' : 'en'}>
                 {t.hero.tagline}
               </p>
             ) : null}
@@ -502,7 +502,7 @@ function App() {
               height={165}
             />
             {t.footer.tagline ? (
-              <p lang="ar">{t.footer.tagline}</p>
+              <p lang={lang === 'ar' ? 'ar' : 'en'}>{t.footer.tagline}</p>
             ) : null}
           </div>
           <div className="footer-links">
