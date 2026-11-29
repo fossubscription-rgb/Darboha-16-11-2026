@@ -44,11 +44,25 @@ CEO sets teammate passwords in `/admin/ceo` (Team & access). Demo passwords are 
 Env vars (local): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.  
 Map pickers (clinic + amenities) use free Leaflet + OpenStreetMap/Nominatim — no Google key.
 
+### Status alert emails (Resend)
+
+Server route `POST /api/notify-place-status` (Vercel Edge) sends mail when a place moves to **Awaiting safety** (HSE) or **Ready** (CEO + CFO). Recipients live in Supabase `admin_settings` — edit under **CEO → Team & access → Alert emails**.
+
+| Env | Where | Notes |
+|-----|--------|--------|
+| `RESEND_API_KEY` | Vercel project env (encrypted) | Server-only — never `VITE_` |
+| `VITE_SUPABASE_*` | Vercel + local | Also read by the API route at runtime |
+
+- From: `Darboha <onboarding@resend.dev>` until a custom domain is verified.
+- **Test recipient limit:** with that From address, Resend only delivers to the Resend account owner email (`darbaha.fos@fos.edu.om`). Other addresses get `403 validation_error`. Placeholders like `@example.com` are skipped by the API.
+- After domain verify: change From to an address on that domain to mail any teammate inbox.
+- Deploy tip: keep root `vercel.json` in **SOURCE** (SPA rewrites + `api/` excluded from the catch-all). Runtime env does not need bake into the Vite bundle.
+
 ## Stack
 
 - Vite + React + TypeScript + React Router
 - Supabase (Postgres + RLS + password-gate RPCs)
-- Deploy target (later): Vercel + Supabase
+- Vercel (static/SPA + `/api` Edge) + Resend (admin alerts)
 
 ## Scope note
 

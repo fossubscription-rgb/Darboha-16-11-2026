@@ -589,3 +589,95 @@ export async function joinWaitlistApi(email: string) {
     throw new Error(result?.error ?? 'waitlist_failed')
   }
 }
+
+export type AlertEmails = {
+  hseEmail: string
+  ceoEmail: string
+  cfoEmail: string
+}
+
+export async function fetchAlertEmailsApi(): Promise<AlertEmails> {
+  const client = requireClient()
+  const { data, error } = await client
+    .from('admin_settings')
+    .select('hse_email, ceo_email, cfo_email')
+    .eq('id', 'default')
+    .maybeSingle()
+  if (error) throw error
+  return {
+    hseEmail: (data?.hse_email as string | undefined) ?? '',
+    ceoEmail: (data?.ceo_email as string | undefined) ?? '',
+    cfoEmail: (data?.cfo_email as string | undefined) ?? '',
+  }
+}
+
+export async function saveAlertEmailsApi(
+  emails: AlertEmails,
+  actorId: string,
+): Promise<void> {
+  const client = requireClient()
+  const { error } = await client.from('admin_settings').upsert({
+    id: 'default',
+    hse_email: emails.hseEmail.trim(),
+    ceo_email: emails.ceoEmail.trim(),
+    cfo_email: emails.cfoEmail.trim(),
+    updated_at: new Date().toISOString(),
+    updated_by: actorId,
+  })
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Could not save alert emails'))
+  }
+}
+
+/**
+ * Fire-and-forget status alert via Vercel /api (Resend).
+ * Failures are returned as soft messages — place save already succeeded.
+ */
+export async function notifyPlaceStatusApi(input: {
+  kind: 'awaiting_safety' | 'ready'
+  placeId: string
+  nameEn: string
+  nameAr: string
+}): Promise<{ ok: boolean; message?: string }> {
+  const token = getAdminToken()
+  if (!token) return { ok: false, message: 'Not signed in' }
+
+  try {
+    const res = await fetch('/api/notify-place-status', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-admin-session': token,
+      },
+      body: JSON.stringify(input),
+    })
+    const body = (await res.json().catch(() => ({}))) as {
+      ok?: boolean
+      skipped?: boolean
+      reason?: string
+      error?: string
+      note?: string
+      detail?: unknown
+    }
+    if (!res.ok) {
+      const detail =
+        typeof body.error === 'string'
+          ? body.error
+          : `HTTP ${res.status}`
+      const note = typeof body.note === 'string' ? ` ${body.note}` : ''
+      return { ok: false, message: `${detail}.${note}`.trim() }
+    }
+    if (body.skipped) {
+      return { ok: true, message: body.reason || 'Alert skipped' }
+    }
+    return { ok: true }
+  } catch (err) {
+    return {
+      ok: false,
+      message:
+        err instanceof Error
+          ? err.message
+          : 'Could not reach /api/notify-place-status',
+    }
+  }
+}
