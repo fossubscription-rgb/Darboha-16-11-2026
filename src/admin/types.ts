@@ -29,7 +29,10 @@ export type Member = {
 
 export type PlacePhoto = {
   id: string
+  /** Public http(s) URL for display; never a browser-local blob: URL. */
   url: string
+  /** Object path inside the `place-photos` Storage bucket (when uploaded). */
+  path?: string
   isCover: boolean
   captionEn?: string
   captionAr?: string

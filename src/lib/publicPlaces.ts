@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { isUuidParam, slugifyPlaceName } from './placeUrls'
+import { normalizePlacePhotos } from '../admin/photos'
 import type { PlacePhoto } from '../admin/types'
 
 /** Marketing-safe published place fields (no safety / ownership). */
@@ -54,7 +55,7 @@ function mapPublicPlace(row: PublicPlaceRow): PublicPlace {
     seasonTo: row.season_to,
     distanceKm: row.distance_km ?? '',
     durationText: row.duration_text ?? '',
-    photos: Array.isArray(row.photos) ? row.photos : [],
+    photos: normalizePlacePhotos(Array.isArray(row.photos) ? row.photos : []),
     updatedAt: row.updated_at,
   }
 }

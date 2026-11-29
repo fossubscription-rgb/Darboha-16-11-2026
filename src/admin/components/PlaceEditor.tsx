@@ -23,6 +23,12 @@ import type {
 import { StatusChip } from './StatusChip'
 import { ClinicMapPicker } from './ClinicMapPicker'
 import { AmenityMapPicker } from './AmenityMapPicker'
+import { PlacePhotoCardImage } from './PlaceCoverThumb'
+import {
+  deletePlacePhotoObject,
+  normalizePlacePhotos,
+  uploadPlacePhotoFile,
+} from '../photos'
 
 type Mode = 'da' | 'safety' | 'ceo' | 'readonly'
 
@@ -318,24 +324,39 @@ export function PlaceEditor({
     )
   }
 
-  function onMockUpload(files: FileList | null) {
+  async function onUploadPhotos(files: FileList | null) {
     if (!place || !files?.length || !daEditable) return
     const remaining = 10 - place.photos.length
     if (remaining <= 0) {
       setMsg('Maximum 10 photos.')
       return
     }
-    const existing = place.photos
-    const added: PlacePhoto[] = Array.from(files)
-      .slice(0, remaining)
-      .map((file, i) => ({
-        id: `ph-${Date.now()}-${i}`,
-        url: URL.createObjectURL(file),
-        isCover: existing.length === 0 && i === 0,
-        captionEn: '',
-        captionAr: '',
-      }))
-    patch({ photos: sortPhotosCoverFirst([...existing, ...added]) })
+    const selected = Array.from(files).slice(0, remaining)
+    setBusy(true)
+    setMsg(`Uploading ${selected.length} photo${selected.length === 1 ? '' : 's'}…`)
+    try {
+      const existing = place.photos
+      const uploaded: PlacePhoto[] = []
+      for (const [i, file] of selected.entries()) {
+        const photo = await uploadPlacePhotoFile(place.id, file)
+        photo.isCover = existing.length === 0 && uploaded.length === 0 && i === 0
+        uploaded.push(photo)
+      }
+      patch({
+        photos: sortPhotosCoverFirst(
+          normalizePlacePhotos([...existing, ...uploaded]),
+        ),
+      })
+      setMsg(
+        uploaded.length === 1
+          ? 'Photo uploaded.'
+          : `${uploaded.length} photos uploaded.`,
+      )
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Photo upload failed')
+    } finally {
+      setBusy(false)
+    }
   }
 
   function setCover(id: string) {
@@ -347,13 +368,15 @@ export function PlaceEditor({
     })
   }
 
-  function removePhoto(id: string) {
+  async function removePhoto(id: string) {
     if (!place) return
+    const target = place.photos.find((p) => p.id === id)
     let photos = place.photos.filter((p) => p.id !== id)
     if (photos.length && !photos.some((p) => p.isCover)) {
       photos = [{ ...photos[0], isCover: true }, ...photos.slice(1)]
     }
     patch({ photos: sortPhotosCoverFirst(photos) })
+    if (target?.path) await deletePlacePhotoObject(target.path)
   }
 
   function patchPhoto(id: string, partial: Partial<PlacePhoto>) {
@@ -924,92 +947,112 @@ export function PlaceEditor({
           <div>
             <p className="admin-muted" style={{ marginBottom: '0.75rem' }}>
               2–10 photos, one cover (shown first). Each photo needs EN + AR
-              captions. Storage upload later — metadata saved on the place.
+              captions. Images upload to Supabase Storage so every admin role
+              can see the same previews.
             </p>
             {daEditable && (
               <div className="admin-actions" style={{ marginTop: 0 }}>
-                <label className="admin-btn secondary" style={{ cursor: 'pointer' }}>
-                  Add photos
+                <label
+                  className="admin-btn secondary"
+                  style={{
+                    cursor: busy ? 'wait' : 'pointer',
+                    opacity: busy ? 0.7 : 1,
+                  }}
+                >
+                  {busy ? 'Uploading…' : 'Add photos'}
                   <input
                     type="file"
                     accept="image/*"
                     multiple
                     hidden
+                    disabled={busy}
                     onChange={(e) => {
-                      onMockUpload(e.target.files)
+                      void onUploadPhotos(e.target.files)
                       e.target.value = ''
                     }}
                   />
                 </label>
               </div>
             )}
-            <div className="admin-photo-grid" style={{ marginTop: '0.85rem' }}>
-              {sortPhotosCoverFirst(place.photos).map((ph) => (
-                <div key={ph.id} className="admin-photo">
-                  <img src={ph.url} alt={ph.captionEn || 'Place photo'} />
-                  <div className="meta">
-                    {ph.isCover ? (
-                      <strong>Cover (first)</strong>
-                    ) : daEditable ? (
-                      <button
-                        type="button"
-                        className="admin-btn secondary"
-                        style={{ padding: '0.25rem 0.45rem', fontSize: '0.72rem' }}
-                        onClick={() => setCover(ph.id)}
-                      >
-                        Set cover
-                      </button>
-                    ) : (
-                      <span>Photo</span>
-                    )}
-                    {daEditable && (
-                      <button
-                        type="button"
-                        className="admin-btn danger"
-                        style={{ padding: '0.25rem 0.45rem', fontSize: '0.72rem' }}
-                        onClick={() => removePhoto(ph.id)}
-                      >
-                        Remove
-                      </button>
-                    )}
+            {place.photos.length === 0 ? (
+              <div className="admin-empty" style={{ marginTop: '0.85rem' }}>
+                No photos yet — add at least two before submitting for safety.
+              </div>
+            ) : (
+              <div className="admin-photo-grid" style={{ marginTop: '0.85rem' }}>
+                {sortPhotosCoverFirst(place.photos).map((ph) => (
+                  <div key={ph.id} className="admin-photo">
+                    <PlacePhotoCardImage photo={ph} />
+                    <div className="meta">
+                      {ph.isCover ? (
+                        <strong>Cover (first)</strong>
+                      ) : daEditable ? (
+                        <button
+                          type="button"
+                          className="admin-btn secondary"
+                          style={{
+                            padding: '0.25rem 0.45rem',
+                            fontSize: '0.72rem',
+                          }}
+                          onClick={() => setCover(ph.id)}
+                        >
+                          Set cover
+                        </button>
+                      ) : (
+                        <span>Photo</span>
+                      )}
+                      {daEditable && (
+                        <button
+                          type="button"
+                          className="admin-btn danger"
+                          style={{
+                            padding: '0.25rem 0.45rem',
+                            fontSize: '0.72rem',
+                          }}
+                          onClick={() => void removePhoto(ph.id)}
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <div style={{ padding: '0.45rem 0.5rem 0.6rem' }}>
+                      <input
+                        placeholder="Caption EN"
+                        value={ph.captionEn ?? ''}
+                        disabled={!daEditable}
+                        onChange={(e) =>
+                          patchPhoto(ph.id, { captionEn: e.target.value })
+                        }
+                        style={{
+                          width: '100%',
+                          marginBottom: 4,
+                          border: '1px solid #d5e0d9',
+                          borderRadius: 6,
+                          padding: '0.3rem 0.4rem',
+                          fontSize: '0.78rem',
+                        }}
+                      />
+                      <input
+                        placeholder="التعليق AR"
+                        dir="rtl"
+                        value={ph.captionAr ?? ''}
+                        disabled={!daEditable}
+                        onChange={(e) =>
+                          patchPhoto(ph.id, { captionAr: e.target.value })
+                        }
+                        style={{
+                          width: '100%',
+                          border: '1px solid #d5e0d9',
+                          borderRadius: 6,
+                          padding: '0.3rem 0.4rem',
+                          fontSize: '0.78rem',
+                        }}
+                      />
+                    </div>
                   </div>
-                  <div style={{ padding: '0.45rem 0.5rem 0.6rem' }}>
-                    <input
-                      placeholder="Caption EN"
-                      value={ph.captionEn ?? ''}
-                      disabled={!daEditable}
-                      onChange={(e) =>
-                        patchPhoto(ph.id, { captionEn: e.target.value })
-                      }
-                      style={{
-                        width: '100%',
-                        marginBottom: 4,
-                        border: '1px solid #d5e0d9',
-                        borderRadius: 6,
-                        padding: '0.3rem 0.4rem',
-                        fontSize: '0.78rem',
-                      }}
-                    />
-                    <input
-                      placeholder="التعليق AR"
-                      dir="rtl"
-                      value={ph.captionAr ?? ''}
-                      disabled={!daEditable}
-                      onChange={(e) =>
-                        patchPhoto(ph.id, { captionAr: e.target.value })
-                      }
-                      style={{
-                        width: '100%',
-                        border: '1px solid #d5e0d9',
-                        borderRadius: 6,
-                        padding: '0.3rem 0.4rem',
-                        fontSize: '0.78rem',
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

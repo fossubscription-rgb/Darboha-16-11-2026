@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 import { MONTHS } from './admin/constants'
+import { resolvePhotoDisplayUrl } from './admin/photos'
 import { type Lang } from './i18n'
 import {
   fetchPublishedPlaceByParam,
@@ -84,10 +85,11 @@ function applyPlaceSeo(lang: SeoLang, place: PublicPlace): void {
   canonical.href = pageUrl
 
   const cover = place.photos.find((p) => p.isCover) || place.photos[0]
-  if (cover?.url) {
-    const absolute = cover.url.startsWith('http')
-      ? cover.url
-      : `https://darboha.vercel.app${cover.url}`
+  const coverUrl = resolvePhotoDisplayUrl(cover)
+  if (coverUrl) {
+    const absolute = coverUrl.startsWith('http')
+      ? coverUrl
+      : `https://darboha.vercel.app${coverUrl}`
     setMeta('property', 'og:image', absolute)
     setMeta('name', 'twitter:image', absolute)
   }
@@ -169,6 +171,7 @@ export default function PlacePage() {
       : place?.summaryEn || place?.summaryAr || ''
   const cover =
     place?.photos.find((p) => p.isCover) || place?.photos[0] || null
+  const coverSrc = resolvePhotoDisplayUrl(cover)
   const season = (() => {
     if (!place?.seasonFrom || !place?.seasonTo) return '—'
     const a = MONTHS.find((m) => m.value === place.seasonFrom)
@@ -238,10 +241,10 @@ export default function PlacePage() {
 
         {status === 'ready' && place && (
           <article className="place-article">
-            {cover?.url ? (
+            {coverSrc && cover ? (
               <figure className="place-hero">
                 <img
-                  src={cover.url}
+                  src={coverSrc}
                   alt={
                     lang === 'ar'
                       ? cover.captionAr || name

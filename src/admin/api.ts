@@ -1,6 +1,7 @@
 import { getAdminToken, setAdminToken, supabase } from '../lib/supabase'
 import { ensurePlaceSlug } from '../lib/publicPlaces'
 import { formatPlaceOwner } from './constants'
+import { normalizePlacePhotos } from './photos'
 import { sortPhotosCoverFirst } from './store'
 import type {
   ActivityItem,
@@ -193,7 +194,7 @@ function mapPlace(row: PlaceRow): Place {
     trailheadNotesEn: row.trailhead_notes_en,
     trailheadNotesAr: row.trailhead_notes_ar,
     photos: sortPhotosCoverFirst(
-      Array.isArray(row.photos) ? row.photos : [],
+      normalizePlacePhotos(Array.isArray(row.photos) ? row.photos : []),
     ),
     safety: {
       hazards: safety?.hazards ?? '',
@@ -259,7 +260,7 @@ function placeToRow(place: Place) {
     access_notes_ar: place.accessNotesAr,
     trailhead_notes_en: place.trailheadNotesEn,
     trailhead_notes_ar: place.trailheadNotesAr,
-    photos: sortPhotosCoverFirst(place.photos),
+    photos: sortPhotosCoverFirst(normalizePlacePhotos(place.photos)),
     updated_at: place.updatedAt,
   }
 }

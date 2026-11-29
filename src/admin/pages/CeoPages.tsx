@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../AdminContext'
 import { StatusChip } from '../components/StatusChip'
+import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
 import type { Member } from '../types'
 
@@ -137,6 +138,7 @@ export function CeoPlaces() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Status</th>
@@ -146,6 +148,9 @@ export function CeoPlaces() {
             <tbody>
               {store.places.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
                     <Link to={`/admin/ceo/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
