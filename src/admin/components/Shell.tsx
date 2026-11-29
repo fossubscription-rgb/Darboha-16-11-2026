@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { roleHome } from '../auth'
 import { useAdmin } from '../AdminContext'
+import { BrandLogo } from '../../BrandLogo'
 
 type NavItem = { to: string; label: string; end?: boolean }
 
@@ -61,7 +62,16 @@ export function Shell() {
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div>
-          <div className="wordmark">Darboha Admin</div>
+          <div className="admin-sidebar-brand">
+            <BrandLogo
+              className="admin-sidebar-logo"
+              variant="dark"
+              alt=""
+              width={44}
+              height={52}
+            />
+            <div className="wordmark">Darboha Admin</div>
+          </div>
           <p className="role-pill">
             {ROLE_LABEL[session.roleKey]} · {session.displayName}
           </p>

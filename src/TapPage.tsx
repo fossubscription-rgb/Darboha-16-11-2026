@@ -7,6 +7,7 @@ import {
   writeLangToUrl,
   SITE_ORIGIN,
 } from './seo'
+import { BrandLogo } from './BrandLogo'
 import './TapPage.css'
 
 const LANG_KEY = 'darboha-lang'
@@ -196,13 +197,12 @@ export default function TapPage() {
         </p>
 
         <section className="tap-card" aria-label="Darboha NFC">
-          <img
+          <BrandLogo
             className="tap-logo"
-            src="/branding/darboha-logo-light.png"
+            variant="light"
             alt=""
             width={96}
             height={96}
-            decoding="async"
           />
           <h1 className="tap-brand">{t.brand}</h1>
           <p className="tap-brand-ar" lang={lang === 'en' ? 'ar' : 'en'}>

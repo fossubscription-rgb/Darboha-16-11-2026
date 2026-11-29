@@ -35,6 +35,12 @@
   line-height: 0;
 }
 
+.brand-mark picture,
+.footer-brand picture,
+.hero-brand picture {
+  display: contents;
+}
+
 .brand-logo {
   display: block;
   height: auto;
