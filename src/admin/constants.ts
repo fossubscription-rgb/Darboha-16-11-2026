@@ -136,3 +136,10 @@ export function formatPlaceOwner(
 export function isDataAnalystRole(roleKey: string | undefined | null): boolean {
   return roleKey === 'da1' || roleKey === 'da2'
 }
+
+/** CEO and DAs may transfer place ownership (created_by). */
+export function canTransferPlaceOwnership(
+  roleKey: string | undefined | null,
+): boolean {
+  return roleKey === 'ceo' || isDataAnalystRole(roleKey)
+}

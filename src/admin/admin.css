@@ -423,6 +423,87 @@
   white-space: nowrap;
 }
 
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgba(38, 70, 83, 0.42);
+}
+
+.admin-modal {
+  width: min(520px, 100%);
+  max-height: min(90vh, 720px);
+  overflow: auto;
+  background: var(--admin-panel);
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem 1.15rem;
+  box-shadow: 0 22px 48px rgba(38, 70, 83, 0.18);
+}
+
+.admin-modal h2 {
+  margin: 0 0 0.85rem;
+  font-family: Syne, Cairo, sans-serif;
+  font-size: 1.2rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+}
+
+.admin-modal-title-ar {
+  font-family: Cairo, Figtree, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--admin-muted);
+}
+
+.admin-transfer-warning {
+  background: var(--admin-sand-soft);
+  border: 1px solid color-mix(in srgb, var(--admin-sand) 55%, white);
+  color: #5c4714;
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  margin-bottom: 0.55rem;
+}
+
+.admin-transfer-warning strong {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.admin-transfer-warning p {
+  margin: 0;
+}
+
+.admin-transfer-warning-ar {
+  font-family: Cairo, Figtree, sans-serif;
+}
+
+.admin-modal .admin-field span {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+
+.admin-modal .admin-field select {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid var(--admin-line);
+  background: var(--admin-grey);
+  color: var(--admin-ink);
+  font: inherit;
+}
+
 /* Fixed-size autosave status — always reserves space; never a toast/card. */
 .admin-place-title {
   display: flex;

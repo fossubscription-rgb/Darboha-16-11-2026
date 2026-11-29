@@ -509,6 +509,43 @@ export async function deletePlaceApi(id: string) {
   if (error) throw error
 }
 
+/** Eligible place owners: active CEO / DA teammates. */
+export function canOwnPlace(member: Member): boolean {
+  return (
+    member.isActive &&
+    (member.roleKey === 'ceo' ||
+      member.roleKey === 'da1' ||
+      member.roleKey === 'da2')
+  )
+}
+
+/**
+ * Transfer place ownership (created_by). CEO and DAs only — enforced by
+ * trigger `places_lock_created_by`. Updates Whose work via team_roles join
+ * on the next fetch.
+ */
+export async function transferPlaceOwnershipApi(
+  placeId: string,
+  newOwnerId: string,
+) {
+  const client = requireClient()
+  const { data, error } = await client
+    .from('places')
+    .update({
+      created_by: newOwnerId,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', placeId)
+    .select('id, created_by')
+
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Ownership transfer failed'))
+  }
+  if (!data || data.length === 0) {
+    throw new Error('Place not found or transfer not permitted')
+  }
+}
+
 export async function upsertFinanceApi(draft: FinanceDraft) {
   const client = requireClient()
   const { error } = await client.from('cfo_drafts').upsert(financeToRow(draft))
