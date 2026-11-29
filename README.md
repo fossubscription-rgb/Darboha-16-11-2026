@@ -2,7 +2,8 @@
 
 Bilingual marketing site for **Darboha** (دربها) — self-guided adventure guidance for travelers and hikers exploring Oman — plus `/admin` wired to Supabase (password-only role gates).
 
-> لِكُل دربٍ رواية
+> لِكُل دربٍ رواية  
+> Every path has a story.
 
 ## Brand (2026-11-22)
 
@@ -10,6 +11,7 @@ Bilingual marketing site for **Darboha** (دربها) — self-guided adventure 
 |---|---|
 | Name | Darboha / دربها |
 | Motto (AR) | لِكُل دربٍ رواية |
+| Motto (EN) | Every path has a story. |
 | Colors | White `#FFFFFF`, Dark navy `#264653`, Turquoise `#2A9D8F`, Sky blue `#A8DADC`, Light grey `#F5F5F5`, Sand gold `#E9C46A` |
 | Balance | ~70% white · ~20% teal/blue · ~10% gold |
 | Fonts | Syne (EN display) · Figtree (EN body) · Cairo (Arabic) |
