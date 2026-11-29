@@ -14,6 +14,9 @@ export type VehicleAccess =
   | 'four_x4_recommended'
   | 'other'
 
+/** Empty string = unselected “Select…” placeholder (required before ready/publish). */
+export type VehicleAccessValue = VehicleAccess | ''
+
 export type FinanceStatus = 'draft' | 'pending_approval' | 'approved' | 'rejected'
 
 export type Member = {
@@ -84,7 +87,7 @@ export type Place = {
   amenitiesNotesEn: string
   amenitiesNotesAr: string
   fragile: boolean
-  vehicleAccess: VehicleAccess
+  vehicleAccess: VehicleAccessValue
   accessNotesEn: string
   accessNotesAr: string
   trailheadNotesEn: string
