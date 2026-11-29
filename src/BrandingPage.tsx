@@ -50,8 +50,8 @@ export default function BrandingPage({ lang, onToggleLang }: BrandingPageProps) 
             دربها
           </h1>
           <p className="branding-wordmark-en">Darboha</p>
-          <p className="branding-tagline" lang="ar">
-            لِكُل دربٍ رواية
+          <p className="branding-tagline" lang={isAr ? 'ar' : 'en'}>
+            {isAr ? 'لِكُل دربٍ رواية' : 'Every path has a story.'}
           </p>
           <p className="branding-note">
             {isAr
@@ -91,7 +91,7 @@ export default function BrandingPage({ lang, onToggleLang }: BrandingPageProps) 
           <div className="type-samples">
             <article>
               <p className="type-label">Syne · display (EN)</p>
-              <p className="type-display">Know the trail.</p>
+              <p className="type-display">Every path has a story.</p>
             </article>
             <article>
               <p className="type-label">Figtree · body (EN)</p>
@@ -128,8 +128,8 @@ export default function BrandingPage({ lang, onToggleLang }: BrandingPageProps) 
 
         <section className="branding-section branding-on-ink">
           <h2>{isAr ? 'على خلفية داكنة' : 'On dark'}</h2>
-          <p className="branding-tagline light" lang="ar">
-            لِكُل دربٍ رواية
+          <p className="branding-tagline light" lang={isAr ? 'ar' : 'en'}>
+            {isAr ? 'لِكُل دربٍ رواية' : 'Every path has a story.'}
           </p>
           <div className="ui-samples">
             <span className="btn btn-primary">

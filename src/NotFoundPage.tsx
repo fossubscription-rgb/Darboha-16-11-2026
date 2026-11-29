@@ -18,7 +18,7 @@ const copy = {
     lede: 'That path isn’t on Darboha yet. Head back to base camp, or pick up a curated trail when it’s published.',
     home: 'Home',
     trails: 'Trails',
-    hint: 'Know the trail. Respect the land.',
+    hint: 'Every path has a story.',
     langToggle: 'العربية',
     langAria: 'Switch to Arabic',
     titleDoc: '404 — Darboha',
