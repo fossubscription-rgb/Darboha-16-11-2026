@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import MarketingApp from './App'
 import BrandingPage from './BrandingPage'
+import NotFoundPage from './NotFoundPage'
 import PlacePage from './PlacePage'
+import TapPage from './TapPage'
 import { type Lang } from './i18n'
 import { readLangFromUrl } from './seo'
 
@@ -51,6 +53,8 @@ export default function RootApp() {
       <Routes>
         <Route path="/" element={<MarketingApp />} />
         <Route path="/places/:slugOrId" element={<PlacePage />} />
+        <Route path="/tap" element={<TapPage />} />
+        <Route path="/404" element={<NotFoundPage />} />
         <Route path="/branding" element={<BrandingRoute />} />
         <Route
           path="/admin/*"
@@ -74,15 +78,7 @@ export default function RootApp() {
             </Suspense>
           }
         />
-        <Route
-          path="*"
-          element={
-            <div style={{ padding: '2rem', fontFamily: 'Figtree, sans-serif' }}>
-              <p>Not found.</p>
-              <Link to="/">Back home</Link>
-            </div>
-          }
-        />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   )

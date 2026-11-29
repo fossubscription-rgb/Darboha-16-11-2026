@@ -1,0 +1,244 @@
+.tap-page {
+  --tap-bg: #1a333d;
+  --tap-bg-2: #264653;
+  --tap-ink: #ffffff;
+  --tap-muted: rgba(255, 255, 255, 0.72);
+  --tap-line: rgba(168, 218, 220, 0.28);
+  --tap-accent: #2a9d8f;
+  --tap-accent-soft: rgba(42, 157, 143, 0.2);
+  --tap-sand: #e9c46a;
+  --tap-card: rgba(19, 40, 48, 0.72);
+
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding:
+    max(1.25rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+  overflow: clip;
+  color: var(--tap-ink);
+  background-attachment: fixed;
+  background-image:
+    radial-gradient(
+      820px 480px at 8% -8%,
+      rgba(168, 218, 220, 0.16),
+      transparent 58%
+    ),
+    radial-gradient(
+      640px 420px at 100% 22%,
+      rgba(42, 157, 143, 0.18),
+      transparent 55%
+    ),
+    linear-gradient(180deg, var(--tap-bg-2) 0%, var(--tap-bg) 55%, #132830 100%);
+  font-family: Figtree, Cairo, sans-serif;
+}
+
+.tap-page[data-lang='ar'] {
+  font-family: Cairo, Figtree, sans-serif;
+}
+
+.tap-lang {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  inset-inline-end: max(1rem, env(safe-area-inset-right));
+  z-index: 2;
+  border: 1px solid var(--tap-line);
+  background: rgba(38, 70, 83, 0.55);
+  color: var(--tap-ink);
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.tap-lang:hover,
+.tap-lang:focus-visible {
+  border-color: var(--tap-accent);
+  background: var(--tap-accent-soft);
+  outline: none;
+}
+
+.tap-stack {
+  width: min(420px, calc(100% - 0.5rem));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.15rem;
+  animation: tap-rise 0.65s ease both;
+}
+
+.tap-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tap-accent) 45%, var(--tap-line));
+  background: var(--tap-accent-soft);
+  color: #b8ebe4;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.tap-status-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--tap-accent);
+  box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.22);
+}
+
+.tap-card {
+  width: 100%;
+  border: 1px solid var(--tap-line);
+  border-radius: 1.35rem;
+  background: var(--tap-card);
+  backdrop-filter: blur(10px);
+  padding: 1.65rem 1.25rem 1.25rem;
+  text-align: center;
+}
+
+.tap-logo {
+  width: 5.5rem;
+  height: auto;
+  margin: 0 auto 0.85rem;
+  filter: drop-shadow(0 10px 24px rgba(5, 14, 28, 0.35));
+}
+
+.tap-brand {
+  margin: 0;
+  font-family: Syne, Cairo, sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.85rem, 8vw, 2.35rem);
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+}
+
+.tap-brand-ar {
+  margin: 0.35rem 0 0;
+  color: var(--tap-muted);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.tap-pick {
+  margin: 0.65rem 0 0;
+  color: var(--tap-muted);
+  font-size: 0.95rem;
+}
+
+.tap-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 1.35rem;
+}
+
+.tap-link {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 3.5rem;
+  padding: 0.7rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid var(--tap-line);
+  background: rgba(8, 18, 28, 0.55);
+  color: var(--tap-ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    transform 0.12s ease;
+}
+
+.tap-link > span:last-child {
+  justify-self: center;
+  margin-inline-end: 2rem;
+}
+
+.tap-link-icon {
+  display: inline-flex;
+  color: var(--tap-sand);
+}
+
+.tap-link:hover,
+.tap-link:focus-visible {
+  border-color: var(--tap-accent);
+  outline: none;
+}
+
+.tap-link:active {
+  transform: scale(0.98);
+}
+
+.tap-link-primary {
+  background: var(--tap-accent);
+  border-color: var(--tap-accent);
+  color: var(--tap-ink);
+}
+
+.tap-link-primary .tap-link-icon {
+  color: var(--tap-ink);
+}
+
+.tap-link-primary:hover,
+.tap-link-primary:focus-visible {
+  background: #3cb4a5;
+  border-color: #3cb4a5;
+}
+
+.tap-open {
+  color: var(--tap-muted);
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.tap-open:hover,
+.tap-open:focus-visible {
+  color: var(--tap-ink);
+  outline: none;
+}
+
+@keyframes tap-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 720px) {
+  .tap-stack {
+    width: min(440px, 100%);
+  }
+}
+
+@media (max-width: 400px) {
+  .tap-card {
+    padding: 1.35rem 1rem 1rem;
+    border-radius: 1.1rem;
+  }
+
+  .tap-link {
+    min-height: 3.25rem;
+    font-size: 1rem;
+  }
+}
