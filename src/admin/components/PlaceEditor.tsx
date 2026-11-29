@@ -34,6 +34,7 @@ import {
 import {
   canOwnPlace,
   logActivityApi,
+  notifyPlaceStatusApi,
   transferPlaceOwnershipApi,
 } from '../api'
 
@@ -228,11 +229,11 @@ export function PlaceEditor({
         updatedAt: new Date().toISOString(),
       }
 
-      if (
+      const returnedToSafety =
         place.status === 'published' &&
         (mode === 'da' || mode === 'ceo') &&
         !extra?.status
-      ) {
+      if (returnedToSafety) {
         next = { ...next, status: 'awaiting_safety' }
         setMsg('Published place edited — returned to Awaiting safety.')
       }
@@ -247,6 +248,9 @@ export function PlaceEditor({
       setPlace(next)
       if (!msg) setMsg('Saved to Supabase.')
       setAutosaveState('saved')
+      if (returnedToSafety) {
+        void notifyAwaitingSafety(next)
+      }
     } catch (err) {
       const message =
         err instanceof Error && err.message
@@ -260,6 +264,40 @@ export function PlaceEditor({
       setMsg(message)
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function notifyAwaitingSafety(p: Place) {
+    const result = await notifyPlaceStatusApi({
+      kind: 'awaiting_safety',
+      placeId: p.id,
+      nameEn: p.nameEn,
+      nameAr: p.nameAr,
+    })
+    if (!result.ok) {
+      setMsg(
+        (prev) =>
+          `${prev ? `${prev} ` : ''}Alert email to HSE failed: ${result.message || 'unknown'}`,
+      )
+    } else if (result.message) {
+      setMsg((prev) => `${prev ? `${prev} ` : ''}${result.message}`)
+    }
+  }
+
+  async function notifyReady(p: Place) {
+    const result = await notifyPlaceStatusApi({
+      kind: 'ready',
+      placeId: p.id,
+      nameEn: p.nameEn,
+      nameAr: p.nameAr,
+    })
+    if (!result.ok) {
+      setMsg(
+        (prev) =>
+          `${prev ? `${prev} ` : ''}Alert email to CEO/CFO failed: ${result.message || 'unknown'}`,
+      )
+    } else if (result.message) {
+      setMsg((prev) => `${prev ? `${prev} ` : ''}${result.message}`)
     }
   }
 
@@ -288,6 +326,7 @@ export function PlaceEditor({
       skipAutosave.current = true
       setPlace(next)
       setMsg('Submitted → Awaiting safety.')
+      void notifyAwaitingSafety(next)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Submit failed')
     } finally {
@@ -326,6 +365,7 @@ export function PlaceEditor({
       skipAutosave.current = true
       setPlace(next)
       setMsg('Marked Ready.')
+      void notifyReady(next)
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Failed')
     } finally {

@@ -1,9 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../AdminContext'
 import { StatusChip } from '../components/StatusChip'
 import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
+import {
+  fetchAlertEmailsApi,
+  saveAlertEmailsApi,
+  type AlertEmails,
+} from '../api'
 import type { Member } from '../types'
 
 export function CeoOverview() {
@@ -289,7 +294,35 @@ export function CeoTeam() {
     {},
   )
   const [msg, setMsg] = useState<string | null>(null)
+  const [alertEmails, setAlertEmails] = useState<AlertEmails>({
+    hseEmail: '',
+    ceoEmail: '',
+    cfoEmail: '',
+  })
+  const [alertBusy, setAlertBusy] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    void fetchAlertEmailsApi()
+      .then((emails) => {
+        if (!cancelled) setAlertEmails(emails)
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setMsg(
+            e instanceof Error
+              ? `Could not load alert emails: ${e.message}`
+              : 'Could not load alert emails',
+          )
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   if (!session) return null
+  const memberId = session.memberId
 
   function nameValue(m: Member) {
     return nameDrafts[m.id] ?? m.displayName
@@ -297,6 +330,18 @@ export function CeoTeam() {
 
   function jobValue(m: Member) {
     return jobDrafts[m.id] ?? m.jobTitle
+  }
+
+  async function saveAlertEmails() {
+    setAlertBusy(true)
+    try {
+      await saveAlertEmailsApi(alertEmails, memberId)
+      setMsg('Alert recipient emails saved.')
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Could not save alert emails')
+    } finally {
+      setAlertBusy(false)
+    }
   }
 
   async function saveName(id: string) {
@@ -506,6 +551,101 @@ export function CeoTeam() {
             ))}
           </tbody>
         </table>
+      </div>
+
+      <div className="admin-page-head" style={{ marginTop: '1.75rem' }}>
+        <div>
+          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Alert emails</h2>
+          <p>
+            Place status alerts via Resend. Awaiting safety → HSE. Ready → CEO +
+            CFO. Sent from <code>Darboha &lt;onboarding@resend.dev&gt;</code>{' '}
+            until a custom domain is verified.
+          </p>
+        </div>
+      </div>
+      <div className="admin-banner info" style={{ marginBottom: '0.85rem' }}>
+        Until a domain is verified, Resend only delivers test mail to the
+        account owner (<code>darbaha.fos@fos.edu.om</code>). Other recipients
+        (including placeholders like <code>@example.com</code>) are skipped or
+        rejected. Put real teammate emails here when ready; for live tests set
+        HSE/CEO/CFO to that owner address.
+      </div>
+      <div className="admin-panel">
+        <div
+          style={{
+            display: 'grid',
+            gap: '0.75rem',
+            maxWidth: 480,
+          }}
+        >
+          <label style={{ display: 'grid', gap: '0.25rem' }}>
+            <span>HSE (Awaiting safety)</span>
+            <input
+              type="email"
+              value={alertEmails.hseEmail}
+              placeholder="hse@example.com"
+              onChange={(e) =>
+                setAlertEmails((prev) => ({
+                  ...prev,
+                  hseEmail: e.target.value,
+                }))
+              }
+              style={{
+                border: '1px solid #d5e0d9',
+                borderRadius: 8,
+                padding: '0.45rem 0.6rem',
+              }}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '0.25rem' }}>
+            <span>CEO (Ready)</span>
+            <input
+              type="email"
+              value={alertEmails.ceoEmail}
+              placeholder="ceo@example.com"
+              onChange={(e) =>
+                setAlertEmails((prev) => ({
+                  ...prev,
+                  ceoEmail: e.target.value,
+                }))
+              }
+              style={{
+                border: '1px solid #d5e0d9',
+                borderRadius: 8,
+                padding: '0.45rem 0.6rem',
+              }}
+            />
+          </label>
+          <label style={{ display: 'grid', gap: '0.25rem' }}>
+            <span>CFO (Ready)</span>
+            <input
+              type="email"
+              value={alertEmails.cfoEmail}
+              placeholder="cfo@example.com"
+              onChange={(e) =>
+                setAlertEmails((prev) => ({
+                  ...prev,
+                  cfoEmail: e.target.value,
+                }))
+              }
+              style={{
+                border: '1px solid #d5e0d9',
+                borderRadius: 8,
+                padding: '0.45rem 0.6rem',
+              }}
+            />
+          </label>
+          <div>
+            <button
+              type="button"
+              className="admin-btn"
+              disabled={alertBusy}
+              onClick={() => void saveAlertEmails()}
+            >
+              {alertBusy ? 'Saving…' : 'Save alert emails'}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   )

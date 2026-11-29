@@ -19,7 +19,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!assets/|images/|branding/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|assets/|images/|branding/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]
