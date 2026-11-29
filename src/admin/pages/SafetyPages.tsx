@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAdmin } from '../AdminContext'
 import { StatusChip } from '../components/StatusChip'
+import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
 
 export function SafetyQueue() {
@@ -25,6 +26,7 @@ export function SafetyQueue() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Status</th>
@@ -34,6 +36,9 @@ export function SafetyQueue() {
             <tbody>
               {queue.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
                     <Link to={`/admin/safety/places/${p.id}`}>{p.nameEn}</Link>
                   </td>
@@ -74,6 +79,7 @@ export function SafetyAllPlaces() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Status</th>
@@ -82,6 +88,9 @@ export function SafetyAllPlaces() {
             <tbody>
               {store.places.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
                     <Link to={`/admin/safety/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}

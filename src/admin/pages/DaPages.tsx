@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAdmin } from '../AdminContext'
 import { formatPlaceOwner } from '../constants'
 import { StatusChip } from '../components/StatusChip'
+import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
 import { blankPlace } from '../mockData'
 
@@ -55,6 +56,7 @@ export function DaMyPlaces() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Region</th>
@@ -65,10 +67,15 @@ export function DaMyPlaces() {
             <tbody>
               {mine.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
-                    <Link to={`/admin/da/places/${p.id}`}>
-                      {p.nameEn || 'Untitled'}
-                    </Link>
+                    <div className="admin-place-name-cell">
+                      <Link to={`/admin/da/places/${p.id}`}>
+                        {p.nameEn || 'Untitled'}
+                      </Link>
+                    </div>
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>
@@ -114,6 +121,7 @@ export function DaTeamPlaces() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Status</th>
@@ -123,6 +131,9 @@ export function DaTeamPlaces() {
             <tbody>
               {team.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
                     <Link to={`/admin/da/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}

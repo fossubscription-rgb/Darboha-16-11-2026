@@ -510,8 +510,8 @@
 
 .admin-photo-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.85rem;
 }
 
 .admin-photo {
@@ -523,9 +523,72 @@
 
 .admin-photo img {
   width: 100%;
-  height: 100px;
+  height: 140px;
   object-fit: cover;
   display: block;
+}
+
+.admin-photo-frame {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #e8eeeb;
+  overflow: hidden;
+}
+
+.admin-photo-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.admin-photo-frame.is-empty,
+.admin-photo-thumb.is-empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0.4rem;
+  color: #5a6b63;
+  font-size: 0.68rem;
+  line-height: 1.25;
+  border: 1px dashed #b7c6be;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      #f3f6f4,
+      #f3f6f4 6px,
+      #e8eeeb 6px,
+      #e8eeeb 12px
+    );
+}
+
+.admin-photo-thumb {
+  display: block;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--admin-line);
+  background: #e8eeeb;
+  flex-shrink: 0;
+}
+
+.admin-photo-thumb.is-empty {
+  border-radius: 8px;
+}
+
+.admin-table td.admin-thumb-cell {
+  width: 3.5rem;
+  vertical-align: middle;
+}
+
+.admin-table .admin-place-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.admin-table .admin-place-name-cell a {
+  min-width: 0;
 }
 
 .admin-photo .meta {

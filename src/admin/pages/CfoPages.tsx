@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAdmin } from '../AdminContext'
+import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
 import { StatusChip } from '../components/StatusChip'
 import { blankFinance } from '../mockData'
@@ -231,6 +232,7 @@ export function CfoPlaces() {
           <table className="admin-table">
             <thead>
               <tr>
+                <th>Photo</th>
                 <th>Name</th>
                 <th>Whose work</th>
                 <th>Region</th>
@@ -240,6 +242,9 @@ export function CfoPlaces() {
             <tbody>
               {store.places.map((p) => (
                 <tr key={p.id}>
+                  <td className="admin-thumb-cell">
+                    <PlaceCoverThumb place={p} />
+                  </td>
                   <td>
                     <Link to={`/admin/cfo/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
