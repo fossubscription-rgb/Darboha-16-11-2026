@@ -283,6 +283,7 @@ export function CeoFinance() {
 
 export function CeoTeam() {
   const { session, store, saveMemberMeta, saveMemberPassword } = useAdmin()
+  const [nameDrafts, setNameDrafts] = useState<Record<string, string>>({})
   const [jobDrafts, setJobDrafts] = useState<Record<string, string>>({})
   const [draftPasswords, setDraftPasswords] = useState<Record<string, string>>(
     {},
@@ -290,8 +291,32 @@ export function CeoTeam() {
   const [msg, setMsg] = useState<string | null>(null)
   if (!session) return null
 
+  function nameValue(m: Member) {
+    return nameDrafts[m.id] ?? m.displayName
+  }
+
   function jobValue(m: Member) {
     return jobDrafts[m.id] ?? m.jobTitle
+  }
+
+  async function saveName(id: string) {
+    const displayName = (nameDrafts[id] ?? store.members.find((m) => m.id === id)?.displayName ?? '')
+      .trim()
+    if (!displayName) {
+      setMsg('Display name cannot be empty.')
+      return
+    }
+    try {
+      await saveMemberMeta(id, { displayName })
+      setNameDrafts((prev) => {
+        const next = { ...prev }
+        delete next[id]
+        return next
+      })
+      setMsg('Display name saved — Whose work, lists, and new activity use it.')
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Save failed')
+    }
   }
 
   async function saveJob(id: string) {
@@ -335,17 +360,24 @@ export function CeoTeam() {
         <div>
           <h1>Team & access</h1>
           <p>
-            Edit jobs and set new passwords. Hashes live in Supabase — plaintext
-            is never loaded. Social media teammates have no admin module.
+            Set each person’s real display name (shown in Whose work, place
+            lists, and activity). Login role keys stay fixed for auth. Edit jobs
+            and passwords here too — hashes live in Supabase; plaintext is never
+            loaded. Social media teammates have no admin module.
           </p>
         </div>
       </div>
       {msg && <div className="admin-banner info">{msg}</div>}
+      <div className="admin-banner info" style={{ marginBottom: '0.85rem' }}>
+        Ask your teammates their preferred names, then save them below. Placeholders
+        are only until you set the real people.
+      </div>
       <div className="admin-panel">
         <table className="admin-table">
           <thead>
             <tr>
-              <th>Name</th>
+              <th>Display name</th>
+              <th>Login role</th>
               <th>Job / role</th>
               <th>New password</th>
               <th>Admin?</th>
@@ -355,7 +387,38 @@ export function CeoTeam() {
           <tbody>
             {store.members.map((m) => (
               <tr key={m.id}>
-                <td>{m.displayName}</td>
+                <td>
+                  <div style={{ display: 'flex', gap: '0.35rem' }}>
+                    <input
+                      value={nameValue(m)}
+                      aria-label={`Display name for ${m.roleKey}`}
+                      placeholder="Real name…"
+                      onChange={(e) =>
+                        setNameDrafts((prev) => ({
+                          ...prev,
+                          [m.id]: e.target.value,
+                        }))
+                      }
+                      style={{
+                        width: '100%',
+                        border: '1px solid #d5e0d9',
+                        borderRadius: 8,
+                        padding: '0.35rem 0.5rem',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="admin-btn secondary"
+                      style={{ padding: '0.35rem 0.55rem', fontSize: '0.75rem' }}
+                      onClick={() => void saveName(m.id)}
+                    >
+                      Save
+                    </button>
+                  </div>
+                </td>
+                <td>
+                  <code style={{ fontSize: '0.78rem' }}>{m.roleKey}</code>
+                </td>
                 <td>
                   {m.hasAdmin ? (
                     <div style={{ display: 'flex', gap: '0.35rem' }}>

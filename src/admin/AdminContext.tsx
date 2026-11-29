@@ -199,9 +199,17 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         isActive: patch.isActive,
         displayName: patch.displayName,
       })
+      if (
+        session &&
+        session.memberId === id &&
+        typeof patch.displayName === 'string' &&
+        patch.displayName.trim()
+      ) {
+        setSession({ ...session, displayName: patch.displayName.trim() })
+      }
       await refresh()
     },
-    [refresh],
+    [refresh, session, setSession],
   )
 
   const saveMemberPassword = useCallback(
