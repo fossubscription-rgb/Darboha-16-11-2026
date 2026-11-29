@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /admin/
+Disallow: /branding
+Disallow: /branding/
+
+Sitemap: https://darboha.vercel.app/sitemap.xml

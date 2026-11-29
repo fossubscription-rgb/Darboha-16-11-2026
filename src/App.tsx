@@ -3,6 +3,11 @@ import type { FormEvent } from 'react'
 import { joinWaitlistApi } from './admin/api'
 import { isSupabaseConfigured } from './lib/supabase'
 import { copy, type Lang } from './i18n'
+import {
+  applyDocumentSeo,
+  readLangFromUrl,
+  writeLangToUrl,
+} from './seo'
 import './App.css'
 
 const LANG_KEY = 'darboha-lang'
@@ -35,6 +40,8 @@ function useReveal<T extends HTMLElement>() {
 }
 
 function readInitialLang(): Lang {
+  const fromUrl = readLangFromUrl()
+  if (fromUrl) return fromUrl
   try {
     const saved = localStorage.getItem(LANG_KEY)
     if (saved === 'ar' || saved === 'en') return saved
@@ -82,10 +89,8 @@ function App() {
   }, [t.trails.items, difficultyFilter, seasonFilter])
 
   useEffect(() => {
-    document.documentElement.lang = lang
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
-    document.title =
-      lang === 'ar' ? 'دربها — لِكُل دربٍ رواية' : 'Darboha'
+    applyDocumentSeo(lang)
+    writeLangToUrl(lang)
     try {
       localStorage.setItem(LANG_KEY, lang)
     } catch {
