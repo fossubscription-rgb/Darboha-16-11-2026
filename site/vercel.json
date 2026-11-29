@@ -1,9 +1,25 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/tap", "destination": "/index.html" },
-    { "source": "/404", "destination": "/index.html" },
-    { "source": "/Healthandsafety", "destination": "/index.html" },
-    { "source": "/Howitworks", "destination": "/index.html" },
-    { "source": "/((?!assets/|images/|branding/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }
+    {
+      "source": "/tap",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/404",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Healthandsafety",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/Howitworks",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!assets/|images/|branding/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
+      "destination": "/index.html"
+    }
   ]
 }
