@@ -3,12 +3,15 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom'
 import MarketingApp from './App'
 import BrandingPage from './BrandingPage'
 import { type Lang } from './i18n'
+import { readLangFromUrl } from './seo'
 
 const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 const LANG_KEY = 'darboha-lang'
 
 function readInitialLang(): Lang {
+  const fromUrl = readLangFromUrl()
+  if (fromUrl) return fromUrl
   try {
     const saved = localStorage.getItem(LANG_KEY)
     if (saved === 'ar' || saved === 'en') return saved
@@ -24,6 +27,8 @@ function BrandingRoute() {
   useEffect(() => {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'
+    document.title =
+      lang === 'ar' ? 'دربها — لوحة العلامة' : 'Darboha — Brand board'
     try {
       localStorage.setItem(LANG_KEY, lang)
     } catch {
