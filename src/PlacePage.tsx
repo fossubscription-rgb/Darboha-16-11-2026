@@ -14,6 +14,7 @@ import {
   writeLangToUrl,
   type SeoLang,
 } from './seo'
+import { BrandLogo } from './BrandLogo'
 import './PlacePage.css'
 
 const LANG_KEY = 'darboha-lang'
@@ -183,9 +184,9 @@ export default function PlacePage() {
           className="place-brand"
           to={lang === 'ar' ? '/?lang=ar' : '/?lang=en'}
         >
-          <img
+          <BrandLogo
             className="place-brand-logo"
-            src="/branding/darboha-logo-dark.png"
+            variant="dark"
             alt="Darboha"
             width={160}
             height={48}

@@ -5,6 +5,7 @@ import { loginWithPasswordApi } from '../api'
 import { roleHome } from '../auth'
 import { useAdmin } from '../AdminContext'
 import { isSupabaseConfigured } from '../../lib/supabase'
+import { BrandLogo } from '../../BrandLogo'
 
 export function Gate() {
   const { session, setSession } = useAdmin()
@@ -43,7 +44,16 @@ export function Gate() {
   return (
     <div className="admin-gate">
       <form className="admin-gate-card" onSubmit={onSubmit}>
-        <h1 className="wordmark">Darboha Admin</h1>
+        <div className="admin-gate-brand">
+          <BrandLogo
+            className="admin-gate-logo"
+            variant="light"
+            alt=""
+            width={72}
+            height={84}
+          />
+          <h1 className="wordmark">Darboha Admin</h1>
+        </div>
         <p className="sub">
           Password-only gate. Enter your role password — no username. Session is
           bound to that role (URL swap cannot skip auth).

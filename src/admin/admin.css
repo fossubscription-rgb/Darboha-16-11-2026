@@ -41,12 +41,26 @@
   box-shadow: 0 18px 40px rgba(38, 70, 83, 0.06);
 }
 
+.admin-gate-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.35rem;
+}
+
+.admin-gate-logo {
+  display: block;
+  width: 3.25rem;
+  height: auto;
+  flex-shrink: 0;
+}
+
 .admin-gate-card .wordmark {
   font-family: Syne, Cairo, sans-serif;
   font-weight: 750;
   font-size: 1.45rem;
   letter-spacing: -0.03em;
-  margin: 0 0 0.35rem;
+  margin: 0;
 }
 
 .admin-gate-card .sub {
@@ -116,12 +130,26 @@
   gap: 1rem;
 }
 
+.admin-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.admin-sidebar-logo {
+  display: block;
+  width: 2.35rem;
+  height: auto;
+  flex-shrink: 0;
+}
+
 .admin-sidebar .wordmark {
   font-family: Syne, Cairo, sans-serif;
   font-weight: 750;
   font-size: 1.15rem;
   letter-spacing: -0.03em;
-  padding: 0.25rem 0.5rem;
+  padding: 0;
 }
 
 .admin-sidebar .role-pill {

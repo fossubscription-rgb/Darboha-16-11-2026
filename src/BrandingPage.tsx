@@ -1,3 +1,4 @@
+import { BrandLogo } from './BrandLogo'
 import './BrandingPage.css'
 
 type BrandingPageProps = {
@@ -21,13 +22,12 @@ export default function BrandingPage({ lang, onToggleLang }: BrandingPageProps) 
     <div className="branding-page" data-lang={lang}>
       <header className="branding-bar">
         <a className="branding-mark" href="/branding">
-          <img
+          <BrandLogo
             className="branding-logo"
-            src="/branding/darboha-logo-light.png"
+            variant="light"
             alt=""
             width={48}
             height={56}
-            decoding="async"
           />
           <span>Darboha / دربها</span>
         </a>

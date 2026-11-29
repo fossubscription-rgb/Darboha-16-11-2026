@@ -1,12 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Darboha">
   <rect width="64" height="64" rx="14" fill="#264653"/>
-  <path
-    d="M32 10c-9.4 0-17 7.6-17 17 0 12.2 17 29 17 29s17-16.8 17-29c0-9.4-7.6-17-17-17z"
-    fill="#2A9D8F"
-  />
-  <circle cx="32" cy="26" r="6.5" fill="#A8DADC"/>
-  <path
-    d="M32 42c-2.2-4.5-3.2-7.8-3.2-11.2 0-1.8 1.4-3.3 3.2-3.3s3.2 1.5 3.2 3.3c0 3.4-1 6.7-3.2 11.2z"
-    fill="#E9C46A"
-  />
+  <path d="M32 8c-9.4 0-17 7.6-17 17 0 12.2 17 31 17 31s17-18.8 17-31c0-9.4-7.6-17-17-17z" fill="#0A1E3D" stroke="#7EB8C9" stroke-width="2.2"/>
+  <circle cx="38" cy="22" r="7" fill="#9FCFDD"/>
+  <path d="M20 34V22.5h3.2v-2.2H28V22.5h2.8V34H20zm2.4-4.2h6.8v-2.1h-6.8v2.1zm0-4.3h6.8v-2.1h-6.8v2.1z" fill="#7EB8C9"/>
+  <path d="M34 36l6-9 5 6 4-5v12H34z" fill="#FFFFFF"/>
+  <path d="M32 48c-2.4-4.8-3.6-8.2-3.6-11.6 0-2 1.6-3.6 3.6-3.6s3.6 1.6 3.6 3.6c0 3.4-1.2 6.8-3.6 11.6z" fill="#FFFFFF"/>
 </svg>

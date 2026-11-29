@@ -8,6 +8,7 @@ import {
   readLangFromUrl,
   writeLangToUrl,
 } from './seo'
+import { BrandLogo } from './BrandLogo'
 import './App.css'
 
 const LANG_KEY = 'darboha-lang'
@@ -143,13 +144,12 @@ function App() {
 
       <header className="topbar">
         <a className="brand-mark" href="#top" aria-label="Darboha / دربها">
-          <img
+          <BrandLogo
             className="brand-logo brand-logo--nav"
-            src="/branding/darboha-logo-dark.png"
+            variant="dark"
             alt=""
             width={180}
             height={212}
-            decoding="async"
           />
         </a>
 
@@ -189,13 +189,12 @@ function App() {
 
           <div className="hero-content">
             <h1 className="hero-brand">
-              <img
+              <BrandLogo
                 className="brand-logo brand-logo--hero"
-                src="/branding/darboha-logo-dark.png"
+                variant="dark"
                 alt="Darboha / دربها"
                 width={420}
                 height={494}
-                decoding="async"
               />
             </h1>
             {t.hero.tagline ? (
@@ -460,13 +459,12 @@ function App() {
       <footer className="footer">
         <div className="footer-inner">
           <div className="footer-brand">
-            <img
+            <BrandLogo
               className="brand-logo brand-logo--footer"
-              src="/branding/darboha-logo-dark.png"
+              variant="dark"
               alt="Darboha / دربها"
               width={140}
               height={165}
-              decoding="async"
             />
             {t.footer.tagline ? (
               <p lang="ar">{t.footer.tagline}</p>

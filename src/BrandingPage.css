@@ -29,6 +29,10 @@
   font-weight: 700;
 }
 
+.branding-mark picture {
+  display: contents;
+}
+
 .branding-logo {
   height: 2.4rem;
   width: auto;

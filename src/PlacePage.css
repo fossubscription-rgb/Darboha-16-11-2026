@@ -20,6 +20,10 @@
   line-height: 0;
 }
 
+.place-brand picture {
+  display: contents;
+}
+
 .place-brand-logo {
   height: 2.75rem;
   width: auto;
