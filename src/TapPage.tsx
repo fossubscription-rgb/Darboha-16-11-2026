@@ -171,11 +171,15 @@ export default function TapPage() {
     }
   }, [lang, t.description, t.titleDoc])
 
+  const safetyTo =
+    lang === 'ar' ? '/Healthandsafety?lang=ar' : '/Healthandsafety?lang=en'
+  const howTo = lang === 'ar' ? '/Howitworks?lang=ar' : '/Howitworks?lang=en'
+
   const links = [
     { to: homeTo, label: t.home, icon: <IconHome /> },
     { to: hash('trails'), label: t.trails, icon: <IconPin /> },
-    { to: hash('safety'), label: t.safety, icon: <IconShield /> },
-    { to: hash('how'), label: t.how, icon: <IconMap /> },
+    { to: safetyTo, label: t.safety, icon: <IconShield /> },
+    { to: howTo, label: t.how, icon: <IconMap /> },
   ]
 
   return (
