@@ -8,7 +8,9 @@ import {
   sortPhotosCoverFirst,
 } from '../store'
 import {
+  canTransferPlaceOwnership,
   DIFFICULTY_OPTIONS,
+  formatPlaceOwner,
   isDataAnalystRole,
   MONTHS,
   SAFETY_DROPDOWNS,
@@ -29,6 +31,11 @@ import {
   normalizePlacePhotos,
   uploadPlacePhotoFile,
 } from '../photos'
+import {
+  canOwnPlace,
+  logActivityApi,
+  transferPlaceOwnershipApi,
+} from '../api'
 
 type Mode = 'da' | 'safety' | 'ceo' | 'readonly'
 
@@ -53,7 +60,7 @@ function modeFor(role: RoleKey, _place: Place, _memberId: string): Mode {
   if (role === 'safety') return 'safety'
   if (role === 'ceo') return 'ceo'
   if (role === 'cfo') return 'readonly'
-  // DAs may edit coworkers' places; ownership stays on created_by.
+  // DAs may edit coworkers' places; Whose work stays on created_by until transfer.
   if (isDataAnalystRole(role)) return 'da'
   return 'readonly'
 }
@@ -65,7 +72,7 @@ export function PlaceEditor({
   placeId: string
   backTo: string
 }) {
-  const { session, store, savePlace, removePlace } = useAdmin()
+  const { session, store, savePlace, removePlace, refresh } = useAdmin()
   const navigate = useNavigate()
   const original = store.places.find((p) => p.id === placeId)
   const [place, setPlace] = useState<Place | null>(() =>
@@ -76,6 +83,8 @@ export function PlaceEditor({
   )
   const [msg, setMsg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [transferOpen, setTransferOpen] = useState(false)
+  const [transferTargetId, setTransferTargetId] = useState('')
   const [autosaveState, setAutosaveState] = useState<
     'idle' | 'pending' | 'saved' | 'error'
   >('idle')
@@ -146,6 +155,45 @@ export function PlaceEditor({
     mode === 'da' && isDataAnalystRole(session.roleKey) && !isOwnPlace
   const canDeletePlace =
     mode === 'ceo' || (mode === 'da' && isOwnPlace)
+  const canTransfer =
+    canTransferPlaceOwnership(session.roleKey) &&
+    (mode === 'da' || mode === 'ceo')
+  const transferCandidates = store.members.filter(
+    (m) => canOwnPlace(m) && m.id !== place.createdBy,
+  )
+
+  function openTransferModal() {
+    setTransferTargetId(transferCandidates[0]?.id ?? '')
+    setTransferOpen(true)
+    setMsg(null)
+  }
+
+  async function confirmTransfer() {
+    if (!place || !session || !transferTargetId) return
+    const target = store.members.find((m) => m.id === transferTargetId)
+    if (!target || !canOwnPlace(target)) {
+      setMsg('Pick an active CEO or Data Analyst as the new owner.')
+      return
+    }
+    setBusy(true)
+    setMsg(null)
+    try {
+      await transferPlaceOwnershipApi(place.id, transferTargetId)
+      const newLabel = formatPlaceOwner(target.displayName, target.roleKey)
+      await logActivityApi(
+        'place.ownership_transferred',
+        `Transferred “${place.nameEn || 'place'}” → ${newLabel}`,
+      )
+      skipAutosave.current = true
+      setTransferOpen(false)
+      await refresh({ silent: true })
+      setMsg(`Ownership transferred. Whose work is now ${newLabel}.`)
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Ownership transfer failed')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function patch(partial: Partial<Place>) {
     // Never reassign ownership via local edits — created_by / owner stay put.
@@ -591,6 +639,21 @@ export function PlaceEditor({
               Publish
             </button>
           )}
+          {canTransfer && (
+            <button
+              type="button"
+              className="admin-btn secondary"
+              disabled={busy || transferCandidates.length === 0}
+              onClick={openTransferModal}
+              title={
+                transferCandidates.length === 0
+                  ? 'No other eligible owners'
+                  : 'Transfer Whose work / ownership'
+              }
+            >
+              Transfer ownership
+            </button>
+          )}
           {canDeletePlace && (
             <button
               type="button"
@@ -607,8 +670,96 @@ export function PlaceEditor({
       {editingCoworkerPlace && (
         <div className="admin-banner info">
           Editing a coworker’s place — this is{' '}
-          <strong>{place.ownerLabel}</strong>’s work. Your saves keep that
-          ownership; you cannot reassign or delete it.
+          <strong>{place.ownerLabel}</strong>’s work. Saves keep that ownership
+          unless you use <strong>Transfer ownership</strong>. You cannot delete
+          their place.
+        </div>
+      )}
+
+      {transferOpen && (
+        <div
+          className="admin-modal-backdrop"
+          role="presentation"
+          onClick={() => !busy && setTransferOpen(false)}
+        >
+          <div
+            className="admin-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="transfer-ownership-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="transfer-ownership-title">
+              Transfer ownership
+              <span className="admin-modal-title-ar" lang="ar" dir="rtl">
+                نقل الملكية
+              </span>
+            </h2>
+
+            <div className="admin-transfer-warning" lang="en">
+              <strong>Warning</strong>
+              <p>
+                This changes <em>Whose work</em> for this place. The new owner
+                becomes the creator for lists, attribution, and DA delete
+                rights. Ordinary Save does not reassign ownership — only this
+                confirmed transfer does.
+              </p>
+            </div>
+            <div
+              className="admin-transfer-warning admin-transfer-warning-ar"
+              lang="ar"
+              dir="rtl"
+            >
+              <strong>تحذير</strong>
+              <p>
+                سيغيّر هذا «عمل من» لهذا المكان. يصبح المالك الجديد هو المنشئ في
+                القوائم والإسناد وحقوق حذف المحللين. الحفظ العادي لا ينقل
+                الملكية — فقط هذا النقل المؤكَّد يفعل ذلك.
+              </p>
+            </div>
+
+            <p className="admin-muted" style={{ margin: '0.75rem 0 0.35rem' }}>
+              Current / الحالي:{' '}
+              <span className="admin-owner-pill">{place.ownerLabel}</span>
+            </p>
+
+            <label className="admin-field" style={{ display: 'block' }}>
+              <span>New owner / المالك الجديد</span>
+              <select
+                value={transferTargetId}
+                disabled={busy}
+                onChange={(e) => setTransferTargetId(e.target.value)}
+              >
+                {transferCandidates.length === 0 && (
+                  <option value="">No eligible teammates</option>
+                )}
+                {transferCandidates.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {formatPlaceOwner(m.displayName, m.roleKey)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="admin-actions" style={{ marginTop: '1.1rem' }}>
+              <button
+                type="button"
+                className="admin-btn"
+                disabled={busy || !transferTargetId}
+                onClick={() => void confirmTransfer()}
+              >
+                Confirm transfer / تأكيد النقل
+              </button>
+              <button
+                type="button"
+                className="admin-btn secondary"
+                disabled={busy}
+                onClick={() => setTransferOpen(false)}
+              >
+                Cancel / إلغاء
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
