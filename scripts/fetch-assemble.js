@@ -63,10 +63,10 @@ async function main() {
     'site/sitemap.xml',
     'site/favicon.svg',
     'site/vercel.json',
-    'site/assets/index-GXhtQ8hn.js',
+    'site/assets/index-nDuWjf2F.js',
     'site/assets/index-ClK_1fcl.css',
-    'site/assets/AdminApp-Rs40r84b.js',
-    'site/assets/AdminApp-oJrSADUg.css',
+    'site/assets/AdminApp-StDRTfwc.js',
+    'site/assets/AdminApp-DJHyCo4N.css',
     'site/branding/darboha-logo-dark.svg',
     'site/branding/darboha-logo-light.svg',
   ]
