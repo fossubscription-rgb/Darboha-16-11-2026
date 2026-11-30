@@ -7,7 +7,7 @@ import { PlaceEditor } from '../components/PlaceEditor'
 import { blankPlace } from '../mockData'
 
 export function DaMyPlaces() {
-  const { session, store, savePlace } = useAdmin()
+  const { session, store, savePlace, unread } = useAdmin()
   const navigate = useNavigate()
   if (!session) return null
 
@@ -75,6 +75,13 @@ export function DaMyPlaces() {
                       <Link to={`/admin/da/places/${p.id}`}>
                         {p.nameEn || 'Untitled'}
                       </Link>
+                      {unread.byPlace[p.id]?.length ? (
+                        <span
+                          className="admin-unread-dot"
+                          title="Unread for you"
+                          aria-label="Unread"
+                        />
+                      ) : null}
                     </div>
                   </td>
                   <td>
@@ -96,7 +103,7 @@ export function DaMyPlaces() {
 }
 
 export function DaTeamPlaces() {
-  const { session, store } = useAdmin()
+  const { session, store, unread } = useAdmin()
   if (!session) return null
   const team = store.places.filter((p) => p.createdBy !== session.memberId)
 
@@ -138,6 +145,13 @@ export function DaTeamPlaces() {
                     <Link to={`/admin/da/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
                     </Link>
+                    {unread.byPlace[p.id]?.length ? (
+                      <span
+                        className="admin-unread-dot"
+                        title="Unread for you"
+                        aria-label="Unread"
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>

@@ -12,7 +12,10 @@ import path from 'node:path'
 
 const OWNER = 'fossubscription-rgb'
 const REPO = 'Darboha-16-11-2026'
-const REF = process.env.DARBOHA_TIP_SHA || process.env.VERCEL_GIT_COMMIT_SHA || 'HEAD'
+const REF =
+  process.env.DARBOHA_TIP_SHA ||
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  '47d48696744d7feb5dee2fe39007b849938a25e2'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -63,10 +66,10 @@ async function main() {
     'site/sitemap.xml',
     'site/favicon.svg',
     'site/vercel.json',
-    'site/assets/index-GXhtQ8hn.js',
+    'site/assets/index-nDuWjf2F.js',
     'site/assets/index-ClK_1fcl.css',
-    'site/assets/AdminApp-Rs40r84b.js',
-    'site/assets/AdminApp-oJrSADUg.css',
+    'site/assets/AdminApp-StDRTfwc.js',
+    'site/assets/AdminApp-DJHyCo4N.css',
     'site/branding/darboha-logo-dark.svg',
     'site/branding/darboha-logo-light.svg',
   ]

@@ -2,6 +2,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { roleHome } from '../auth'
 import { useAdmin } from '../AdminContext'
 import { BrandLogo } from '../../BrandLogo'
+import { formatBadgeCount, navBadgeCount } from '../unread'
 
 type NavItem = { to: string; label: string; end?: boolean }
 
@@ -47,7 +48,7 @@ const ROLE_LABEL: Record<string, string> = {
 }
 
 export function Shell() {
-  const { session, logout, loading, error, refresh } = useAdmin()
+  const { session, logout, loading, error, refresh, unread } = useAdmin()
   const navigate = useNavigate()
   if (!session) return null
 
@@ -74,19 +75,42 @@ export function Shell() {
           </div>
           <p className="role-pill">
             {session.displayName} · {ROLE_LABEL[session.roleKey]}
+            {unread.total > 0 ? (
+              <span
+                className="admin-unread-badge sidebar-total"
+                aria-label={`${unread.total} unread`}
+              >
+                {formatBadgeCount(unread.total)}
+              </span>
+            ) : null}
           </p>
         </div>
         <nav className="admin-nav" aria-label="Admin">
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) => (isActive ? 'active' : undefined)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
+          {items.map((item) => {
+            const count = navBadgeCount(item.to, session.roleKey, unread)
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  [isActive ? 'active' : undefined, 'admin-nav-link']
+                    .filter(Boolean)
+                    .join(' ')
+                }
+              >
+                <span>{item.label}</span>
+                {count > 0 ? (
+                  <span
+                    className="admin-unread-badge"
+                    aria-label={`${count} unread`}
+                  >
+                    {formatBadgeCount(count)}
+                  </span>
+                ) : null}
+              </NavLink>
+            )
+          })}
         </nav>
         <div className="sidebar-foot">
           <button type="button" className="admin-btn ghost" onClick={onLogout}>

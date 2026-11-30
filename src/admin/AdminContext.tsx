@@ -12,6 +12,7 @@ import {
   fetchAdminBundle,
   logActivityApi,
   logoutApi,
+  markPlaceReadApi,
   patchPlaceStatusApi,
   setMemberPasswordApi,
   updateMemberMetaApi,
@@ -36,15 +37,25 @@ import {
   safetyComplete,
   type AdminStore,
 } from './store'
+import {
+  computeUnreadBadges,
+  emptyUnreadBadges,
+  kindsToMarkOnOpen,
+  type PlaceReadReceipt,
+  type UnreadBadges,
+  type UnreadKind,
+} from './unread'
 
 type Ctx = {
   session: Session | null
   setSession: (s: Session | null) => void
   store: AdminStore
   waitlist: WaitlistRow[]
+  unread: UnreadBadges
   loading: boolean
   error: string | null
   refresh: (opts?: { silent?: boolean }) => Promise<void>
+  markPlaceOpened: (place: Place) => Promise<void>
   savePlace: (
     place: Place,
     opts?: {
@@ -97,8 +108,14 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   )
   const [store, setStore] = useState<AdminStore>(emptyStore)
   const [waitlist, setWaitlist] = useState<WaitlistRow[]>([])
+  const [placeReads, setPlaceReads] = useState<PlaceReadReceipt[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const unread = useMemo(() => {
+    if (!session) return emptyUnreadBadges()
+    return computeUnreadBadges(session.roleKey, store.places, placeReads)
+  }, [session, store.places, placeReads])
 
   const setSession = useCallback((s: Session | null) => {
     writeSession(s)
@@ -107,6 +124,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     if (!s) {
       setStore(emptyStore())
       setWaitlist([])
+      setPlaceReads([])
     }
   }, [])
 
@@ -114,6 +132,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     if (!session) {
       setStore(emptyStore())
       setWaitlist([])
+      setPlaceReads([])
       return
     }
     // Silent refreshes (autosave) must not toggle the Shell loading banner —
@@ -129,6 +148,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
         activity: bundle.activity,
       })
       setWaitlist(bundle.waitlist)
+      setPlaceReads(bundle.placeReads)
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Failed to load admin data'
@@ -137,6 +157,33 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (!opts?.silent) setLoading(false)
     }
   }, [session])
+
+  const markPlaceOpened = useCallback(
+    async (place: Place) => {
+      if (!session) return
+      const kinds = kindsToMarkOnOpen(session.roleKey, place)
+      if (kinds.length === 0) return
+      const now = new Date().toISOString()
+      // Optimistic local clear so the nav badge drops immediately.
+      setPlaceReads((prev) => {
+        const next = prev.filter(
+          (r) =>
+            !(r.placeId === place.id && (kinds as UnreadKind[]).includes(r.kind)),
+        )
+        for (const kind of kinds) {
+          next.push({ placeId: place.id, kind, readAt: now })
+        }
+        return next
+      })
+      try {
+        await markPlaceReadApi(place.id, kinds)
+      } catch {
+        // Soft-fail: next refresh restores accurate receipts.
+        await refresh({ silent: true })
+      }
+    },
+    [refresh, session],
+  )
 
   useEffect(() => {
     void refresh()
@@ -277,9 +324,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setSession,
       store,
       waitlist,
+      unread,
       loading,
       error,
       refresh,
+      markPlaceOpened,
       savePlace,
       setPlaceStatus,
       saveDaNotes,
@@ -295,9 +344,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       setSession,
       store,
       waitlist,
+      unread,
       loading,
       error,
       refresh,
+      markPlaceOpened,
       savePlace,
       setPlaceStatus,
       saveDaNotes,

@@ -76,6 +76,7 @@ export function PlaceEditor({
   const {
     session,
     store,
+    markPlaceOpened,
     savePlace,
     setPlaceStatus,
     saveDaNotes,
@@ -117,6 +118,21 @@ export function PlaceEditor({
       setNotesUpdatedAt(next.daNotesUpdatedAt ?? null)
     }
   }, [store.places, placeId])
+
+  // Opening a place clears role-relevant unread badges (persisted in Supabase).
+  useEffect(() => {
+    if (!session || !original) return
+    void markPlaceOpened(original)
+    // Primitive deps avoid re-marking on every store object refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional
+  }, [
+    session?.memberId,
+    placeId,
+    original?.status,
+    original?.updatedAt,
+    original?.daNotesUpdatedAt,
+    markPlaceOpened,
+  ])
 
   const mode = useMemo(() => {
     if (!session || !place) return 'readonly' as Mode
