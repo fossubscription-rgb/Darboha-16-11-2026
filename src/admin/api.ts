@@ -66,6 +66,18 @@ type PlaceRow = {
     | { display_name: string; role_key?: string }
     | { display_name: string; role_key?: string }[]
     | null
+  place_da_notes?:
+    | {
+        notes_en: string
+        notes_ar: string
+        updated_at: string | null
+      }
+    | {
+        notes_en: string
+        notes_ar: string
+        updated_at: string | null
+      }[]
+    | null
   place_safety?:
     | {
         hazards: string
@@ -151,6 +163,8 @@ function mapPlace(row: PlaceRow): Place {
   const safety = Array.isArray(safetyRaw) ? safetyRaw[0] : safetyRaw
   const ownerRaw = row.team_roles
   const owner = Array.isArray(ownerRaw) ? ownerRaw[0] : ownerRaw
+  const notesRaw = row.place_da_notes
+  const daNotes = Array.isArray(notesRaw) ? notesRaw[0] : notesRaw
   return {
     id: row.id,
     createdBy: row.created_by,
@@ -197,6 +211,9 @@ function mapPlace(row: PlaceRow): Place {
     photos: sortPhotosCoverFirst(
       normalizePlacePhotos(Array.isArray(row.photos) ? row.photos : []),
     ),
+    daNotesEn: daNotes?.notes_en ?? '',
+    daNotesAr: daNotes?.notes_ar ?? '',
+    daNotesUpdatedAt: daNotes?.updated_at ?? null,
     safety: {
       hazards: safety?.hazards ?? '',
       heat: safety?.heat ?? '',
@@ -376,7 +393,8 @@ export async function fetchAdminBundle(
        fragile, vehicle_access,
        access_notes_en, access_notes_ar, trailhead_notes_en, trailhead_notes_ar, photos, updated_at,
        team_roles!places_created_by_fkey(display_name, role_key),
-       place_safety(*)`,
+       place_safety(*),
+       place_da_notes(notes_en, notes_ar, updated_at)`,
     )
     .order('updated_at', { ascending: false })
 
@@ -472,6 +490,52 @@ export async function upsertPlaceApi(place: Place) {
   const { error: insertError } = await client.from('places').insert(row)
   if (insertError) {
     throw new Error(apiErrorMessage(insertError, 'Place create failed'))
+  }
+}
+
+/**
+ * CFO/VP (and optionally Safety/CEO) status-only patch — avoids full place
+ * upsert so RLS column guard for CFO stays clean.
+ */
+export async function patchPlaceStatusApi(
+  placeId: string,
+  status: PlaceStatus,
+) {
+  const client = requireClient()
+  const { data, error } = await client
+    .from('places')
+    .update({
+      status,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', placeId)
+    .select('id')
+
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Status update failed'))
+  }
+  if (!data || data.length === 0) {
+    throw new Error('Place not found or status update not permitted')
+  }
+}
+
+/** CEO / CFO bilingual notes for DAs. */
+export async function upsertPlaceDaNotesApi(
+  placeId: string,
+  notesEn: string,
+  notesAr: string,
+  actorId: string,
+) {
+  const client = requireClient()
+  const { error } = await client.from('place_da_notes').upsert({
+    place_id: placeId,
+    notes_en: notesEn,
+    notes_ar: notesAr,
+    updated_by: actorId,
+    updated_at: new Date().toISOString(),
+  })
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Notes save failed'))
   }
 }
 

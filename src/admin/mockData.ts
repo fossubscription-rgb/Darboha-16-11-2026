@@ -52,6 +52,9 @@ export function blankPlace(ownerId: string, ownerLabel: string): Place {
     trailheadNotesEn: '',
     trailheadNotesAr: '',
     photos: [],
+    daNotesEn: '',
+    daNotesAr: '',
+    daNotesUpdatedAt: null,
     safety: { ...emptySafety },
     updatedAt: new Date().toISOString(),
   }
