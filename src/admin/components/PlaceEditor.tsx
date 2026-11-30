@@ -1160,8 +1160,22 @@ export function PlaceEditor({
                   disabled={!daEditable}
                   onChange={(e) => patch({ fragile: e.target.checked })}
                 />{' '}
-                Fragile place?
+                Fragile place?{' '}
+                <span className="admin-muted" lang="ar" dir="rtl">
+                  مكان هش؟
+                </span>
               </label>
+              <p className="admin-muted" style={{ margin: '0.35rem 0 0' }}>
+                Sensitive land or culture — not trail difficulty.
+              </p>
+              <p
+                className="admin-muted"
+                lang="ar"
+                dir="rtl"
+                style={{ margin: '0.2rem 0 0' }}
+              >
+                أرض أو ثقافة حساسة — وليس صعوبة المسار.
+              </p>
             </div>
           </div>
         )}
