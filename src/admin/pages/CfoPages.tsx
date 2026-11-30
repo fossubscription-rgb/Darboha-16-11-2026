@@ -216,10 +216,10 @@ export function CfoPlaces() {
       <div className="admin-crumb">CFO / VP · Places</div>
       <div className="admin-page-head">
         <div>
-          <h1>Places (read-only)</h1>
+          <h1>Places (read-focused)</h1>
           <p>
-            VP glance — open any place to view Basics / Access / Photos / Safety.
-            No edits.
+            VP glance — trail fields stay read-only. Open a place to Mark Ready,
+            Needs changes, or Reject, and to leave CEO/CFO notes for DAs.
           </p>
         </div>
       </div>

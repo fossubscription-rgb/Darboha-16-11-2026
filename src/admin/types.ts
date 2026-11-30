@@ -93,6 +93,10 @@ export type Place = {
   trailheadNotesEn: string
   trailheadNotesAr: string
   photos: PlacePhoto[]
+  /** CEO/CFO notes for DAs (bilingual). Visible to all admins; editable by CEO/CFO only. */
+  daNotesEn: string
+  daNotesAr: string
+  daNotesUpdatedAt: string | null
   safety: {
     /** Dropdown codes — see SAFETY_DROPDOWNS. */
     hazards: string

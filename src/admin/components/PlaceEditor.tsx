@@ -73,11 +73,25 @@ export function PlaceEditor({
   placeId: string
   backTo: string
 }) {
-  const { session, store, savePlace, removePlace, refresh } = useAdmin()
+  const {
+    session,
+    store,
+    savePlace,
+    setPlaceStatus,
+    saveDaNotes,
+    removePlace,
+    refresh,
+  } = useAdmin()
   const navigate = useNavigate()
   const original = store.places.find((p) => p.id === placeId)
   const [place, setPlace] = useState<Place | null>(() =>
     original ? structuredClone(original) : null,
+  )
+  /** Separate from place so typing notes does not trip draft autosave. */
+  const [notesEn, setNotesEn] = useState(() => original?.daNotesEn ?? '')
+  const [notesAr, setNotesAr] = useState(() => original?.daNotesAr ?? '')
+  const [notesUpdatedAt, setNotesUpdatedAt] = useState<string | null>(
+    () => original?.daNotesUpdatedAt ?? null,
   )
   const [tab, setTab] = useState<'basics' | 'access' | 'photos' | 'safety'>(
     'basics',
@@ -98,6 +112,9 @@ export function PlaceEditor({
     if (next) {
       skipAutosave.current = true
       setPlace(structuredClone(next))
+      setNotesEn(next.daNotesEn ?? '')
+      setNotesAr(next.daNotesAr ?? '')
+      setNotesUpdatedAt(next.daNotesUpdatedAt ?? null)
     }
   }, [store.places, placeId])
 
@@ -151,6 +168,14 @@ export function PlaceEditor({
   const daEditable = mode === 'da' || mode === 'ceo'
   const safetyEditable = mode === 'safety' || mode === 'ceo'
   const showSafetyTab = mode !== 'da'
+  /** Safety, CEO, and CFO/VP — Mark Ready / Needs changes / Reject. */
+  const canStatusAct =
+    mode === 'safety' ||
+    mode === 'ceo' ||
+    session.roleKey === 'cfo'
+  /** Notes for DAs — CEO and CFO only (not VP-as-notes; same role key writes as CFO). */
+  const canEditDaNotes =
+    session.roleKey === 'ceo' || session.roleKey === 'cfo'
   const isOwnPlace = place.createdBy === session.memberId
   const editingCoworkerPlace =
     mode === 'da' && isDataAnalystRole(session.roleKey) && !isOwnPlace
@@ -162,6 +187,8 @@ export function PlaceEditor({
   const transferCandidates = store.members.filter(
     (m) => canOwnPlace(m) && m.id !== place.createdBy,
   )
+  const hasDaNotes =
+    Boolean(notesEn.trim()) || Boolean(notesAr.trim())
 
   function openTransferModal() {
     setTransferTargetId(transferCandidates[0]?.id ?? '')
@@ -347,25 +374,43 @@ export function PlaceEditor({
       setTab('safety')
       return
     }
-    const next: Place = {
-      ...place,
-      safety: { ...place.safety, completed: true },
-      status: 'ready',
-      updatedAt: new Date().toISOString(),
-    }
     setBusy(true)
+    setMsg(null)
     try {
-      await savePlace(next, {
-        withSafety: true,
-        activity: {
-          action: 'safety.ready',
-          summary: `Marked ${next.nameEn} Ready`,
-        },
-      })
-      skipAutosave.current = true
-      setPlace(next)
-      setMsg('Marked Ready.')
-      void notifyReady(next)
+      // CFO/VP: status-only (no trail/safety mass edit). Safety/CEO: full save + completed.
+      if (session.roleKey === 'cfo') {
+        await setPlaceStatus(place.id, 'ready', {
+          action: 'vp.ready',
+          summary: `Marked ${place.nameEn || 'place'} Ready`,
+        })
+        const next: Place = {
+          ...place,
+          status: 'ready',
+          updatedAt: new Date().toISOString(),
+        }
+        skipAutosave.current = true
+        setPlace(next)
+        setMsg('Marked Ready.')
+        void notifyReady(next)
+      } else {
+        const next: Place = {
+          ...place,
+          safety: { ...place.safety, completed: true },
+          status: 'ready',
+          updatedAt: new Date().toISOString(),
+        }
+        await savePlace(next, {
+          withSafety: true,
+          activity: {
+            action: 'safety.ready',
+            summary: `Marked ${next.nameEn} Ready`,
+          },
+        })
+        skipAutosave.current = true
+        setPlace(next)
+        setMsg('Marked Ready.')
+        void notifyReady(next)
+      }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Failed')
     } finally {
@@ -415,12 +460,61 @@ export function PlaceEditor({
   }
 
   async function sendBack(status: 'needs_changes' | 'rejected') {
-    if (!place) return
+    if (!place || !session) return
+    if (session.roleKey === 'cfo') {
+      setBusy(true)
+      setMsg(null)
+      try {
+        await setPlaceStatus(place.id, status, {
+          action: status === 'rejected' ? 'vp.rejected' : 'vp.needs_changes',
+          summary: `Set ${place.nameEn || 'place'} to ${status.replace('_', ' ')}`,
+        })
+        const next: Place = {
+          ...place,
+          status,
+          updatedAt: new Date().toISOString(),
+        }
+        skipAutosave.current = true
+        setPlace(next)
+        setMsg(`Set to ${status.replace('_', ' ')}.`)
+      } catch (e) {
+        setMsg(e instanceof Error ? e.message : 'Failed')
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     await save(
       { status },
       `Set ${place.nameEn} to ${status.replace('_', ' ')}`,
       true,
     )
+  }
+
+  async function saveNotesForDas() {
+    if (!place || !session || !canEditDaNotes) return
+    setBusy(true)
+    setMsg(null)
+    try {
+      await saveDaNotes(place.id, notesEn, notesAr, {
+        action: 'place.da_notes',
+        summary: `Updated notes for DAs on ${place.nameEn || 'place'}`,
+      })
+      const stamped = new Date().toISOString()
+      skipAutosave.current = true
+      setNotesUpdatedAt(stamped)
+      setPlace({
+        ...place,
+        daNotesEn: notesEn,
+        daNotesAr: notesAr,
+        daNotesUpdatedAt: stamped,
+      })
+      setMsg('Notes for DAs saved.')
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : 'Notes save failed')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function onUploadPhotos(files: FileList | null) {
@@ -639,7 +733,7 @@ export function PlaceEditor({
               Submit for safety
             </button>
           )}
-          {(mode === 'safety' || mode === 'ceo') &&
+          {canStatusAct &&
             (place.status === 'awaiting_safety' ||
               place.status === 'needs_changes') && (
               <>
@@ -669,6 +763,16 @@ export function PlaceEditor({
                 </button>
               </>
             )}
+          {canEditDaNotes && (
+            <button
+              type="button"
+              className="admin-btn secondary"
+              disabled={busy}
+              onClick={() => void saveNotesForDas()}
+            >
+              Save notes for DAs
+            </button>
+          )}
           {mode === 'ceo' && place.status === 'ready' && (
             <button
               type="button"
@@ -842,7 +946,14 @@ export function PlaceEditor({
         </div>
       )}
 
-      {mode === 'readonly' && (
+      {mode === 'readonly' && session.roleKey === 'cfo' && (
+        <div className="admin-banner info">
+          Trail fields are read-only. As VP you can Mark Ready, Needs changes,
+          or Reject when status is Awaiting safety / Needs changes. As CFO you
+          can leave notes for DAs below.
+        </div>
+      )}
+      {mode === 'readonly' && session.roleKey !== 'cfo' && (
         <div className="admin-banner">
           View only — owned by {place.ownerLabel}. Fields are read-only (no
           edits).
@@ -854,7 +965,48 @@ export function PlaceEditor({
           contacts, then pick nearest clinic on the OSM map before Mark Ready.
         </div>
       )}
+      {mode === 'da' && hasDaNotes && (
+        <div className="admin-banner info">
+          CEO/CFO left notes for you on this place — see Notes for DAs below.
+        </div>
+      )}
       {msg && <div className="admin-banner info">{msg}</div>}
+
+      <div className="admin-panel" style={{ marginBottom: '0.85rem' }}>
+        <h3 style={{ margin: '0 0 0.35rem', fontSize: '1rem' }}>
+          Notes for DAs{' '}
+          <span className="admin-muted" lang="ar" dir="rtl">
+            ملاحظات للمحللين
+          </span>
+        </h3>
+        <p className="admin-muted" style={{ margin: '0 0 0.75rem' }}>
+          {canEditDaNotes
+            ? 'CEO and CFO only — bilingual notes DAs see on this place.'
+            : 'Read-only guidance from CEO/CFO on this place.'}
+        </p>
+        <div className="admin-form-grid">
+          <Field
+            label="Notes for DAs (EN)"
+            value={notesEn}
+            disabled={!canEditDaNotes}
+            textarea
+            onChange={setNotesEn}
+          />
+          <Field
+            label="ملاحظات للمحللين (AR)"
+            value={notesAr}
+            disabled={!canEditDaNotes}
+            textarea
+            dir="rtl"
+            onChange={setNotesAr}
+          />
+        </div>
+        {notesUpdatedAt && (
+          <p className="admin-muted" style={{ margin: '0.55rem 0 0' }}>
+            Last updated {new Date(notesUpdatedAt).toLocaleString()}
+          </p>
+        )}
+      </div>
 
       <div className="admin-panel">
         <div className="admin-tabs" role="tablist">

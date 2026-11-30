@@ -12,10 +12,12 @@ import {
   fetchAdminBundle,
   logActivityApi,
   logoutApi,
+  patchPlaceStatusApi,
   setMemberPasswordApi,
   updateMemberMetaApi,
   upsertFinanceApi,
   upsertPlaceApi,
+  upsertPlaceDaNotesApi,
   upsertPlaceSafetyApi,
   type WaitlistRow,
 } from './api'
@@ -26,6 +28,7 @@ import type {
   FinanceStatus,
   Member,
   Place,
+  PlaceStatus,
   Session,
 } from './types'
 import {
@@ -49,6 +52,17 @@ type Ctx = {
       silent?: boolean
       activity?: { action: string; summary: string }
     },
+  ) => Promise<void>
+  setPlaceStatus: (
+    placeId: string,
+    status: PlaceStatus,
+    activity?: { action: string; summary: string },
+  ) => Promise<void>
+  saveDaNotes: (
+    placeId: string,
+    notesEn: string,
+    notesAr: string,
+    activity?: { action: string; summary: string },
   ) => Promise<void>
   removePlace: (
     id: string,
@@ -149,6 +163,38 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     [refresh, session],
   )
 
+  const setPlaceStatus = useCallback(
+    async (
+      placeId: string,
+      status: PlaceStatus,
+      activity?: { action: string; summary: string },
+    ) => {
+      await patchPlaceStatusApi(placeId, status)
+      if (activity) {
+        await logActivityApi(activity.action, activity.summary)
+      }
+      await refresh()
+    },
+    [refresh],
+  )
+
+  const saveDaNotes = useCallback(
+    async (
+      placeId: string,
+      notesEn: string,
+      notesAr: string,
+      activity?: { action: string; summary: string },
+    ) => {
+      if (!session) throw new Error('Not signed in')
+      await upsertPlaceDaNotesApi(placeId, notesEn, notesAr, session.memberId)
+      if (activity) {
+        await logActivityApi(activity.action, activity.summary)
+      }
+      await refresh()
+    },
+    [refresh, session],
+  )
+
   const removePlace = useCallback(
     async (
       id: string,
@@ -235,6 +281,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       error,
       refresh,
       savePlace,
+      setPlaceStatus,
+      saveDaNotes,
       removePlace,
       saveFinance,
       setFinanceStatusRemote,
@@ -251,6 +299,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       error,
       refresh,
       savePlace,
+      setPlaceStatus,
+      saveDaNotes,
       removePlace,
       saveFinance,
       setFinanceStatusRemote,
