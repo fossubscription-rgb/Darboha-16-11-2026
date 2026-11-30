@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandLogo } from './BrandLogo'
+import { TrailMapVisual } from './TrailMapVisual'
 import { type Lang } from './i18n'
 import {
   applyDocumentSeo,
@@ -9,6 +10,7 @@ import {
   SITE_ORIGIN,
 } from './seo'
 import './MarketingSubpage.css'
+import './TrailMapVisual.css'
 
 const LANG_KEY = 'darboha-lang'
 
@@ -275,12 +277,29 @@ function readInitialLang(): Lang {
 
 export default function HowItWorksPage() {
   const [lang, setLang] = useState<Lang>(readInitialLang)
+  const mapBandRef = useRef<HTMLElement | null>(null)
   const t = copy[lang]
   const nextLang: Lang = lang === 'en' ? 'ar' : 'en'
   const homeTo = lang === 'ar' ? '/?lang=ar' : '/?lang=en'
   const safetyTo =
     lang === 'ar' ? '/Healthandsafety?lang=ar' : '/Healthandsafety?lang=en'
   const waitTo = lang === 'ar' ? '/?lang=ar#waitlist' : '/?lang=en#waitlist'
+
+  useEffect(() => {
+    const node = mapBandRef.current
+    if (!node) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          node.classList.add('is-visible')
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.28 },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     applyDocumentSeo(lang)
@@ -376,6 +395,14 @@ export default function HowItWorksPage() {
             </Link>
           </div>
         </header>
+
+        <section
+          className="msp-map-band"
+          ref={mapBandRef}
+          aria-hidden="true"
+        >
+          <TrailMapVisual tone="light" src="/images/coast.jpg" />
+        </section>
 
         <section className="msp-section" aria-labelledby="idea-title">
           <h2 id="idea-title">{t.idea.title}</h2>

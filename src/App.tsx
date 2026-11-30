@@ -10,7 +10,9 @@ import {
   writeLangToUrl,
 } from './seo'
 import { BrandLogo } from './BrandLogo'
+import { TrailMapVisual } from './TrailMapVisual'
 import './App.css'
+import './TrailMapVisual.css'
 
 const LANG_KEY = 'darboha-lang'
 
@@ -404,29 +406,11 @@ function App() {
                 </Link>
               </p>
             </div>
-            <figure className="how-visual">
-              <img
-                src="/images/coast.jpg"
-                alt=""
-                width={2000}
-                height={1333}
-                loading="lazy"
-              />
-              <div className="map-tease" aria-hidden="true">
-                <svg viewBox="0 0 200 140" className="map-svg">
-                  <path
-                    className="map-route"
-                    d="M22 112 C48 96, 58 70, 78 58 S120 40, 148 28 S178 18, 188 22"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  />
-                  <circle cx="22" cy="112" r="5" fill="currentColor" />
-                  <circle cx="188" cy="22" r="5" fill="currentColor" />
-                </svg>
-              </div>
-            </figure>
+            <TrailMapVisual
+              tone="dark"
+              frameClassName="how-visual"
+              src="/images/coast.jpg"
+            />
           </div>
         </section>
 
