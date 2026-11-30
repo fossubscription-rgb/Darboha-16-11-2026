@@ -513,6 +513,9 @@
   background:
     linear-gradient(180deg, #2f5563 0%, #264653 42%, #1d3843 100%);
   color: var(--text);
+  /* Extra vertical room so edge-faded map can meet the section wash */
+  padding-block: clamp(3.25rem, 7vw, 5.5rem);
+  overflow: clip;
 }
 
 .how h2 {
@@ -524,11 +527,11 @@
 }
 
 .how-split {
-  width: min(1100px, calc(100% - 2.5rem));
+  width: min(1120px, calc(100% - 2rem));
   margin-inline: auto;
   display: grid;
-  grid-template-columns: 1.05fr 0.95fr;
-  gap: clamp(1.5rem, 4vw, 3rem);
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: clamp(1.25rem, 3.5vw, 2.75rem);
   align-items: center;
 }
 
@@ -578,42 +581,16 @@
 }
 
 .how-visual {
-  margin: 0;
-  position: relative;
-  overflow: hidden;
-  min-height: 300px;
+  /* Keep landscape frame matching the SVG viewBox so the route isn't cropped */
+  width: 100%;
+  margin-inline: -0.35rem;
+  aspect-ratio: 10 / 7;
 }
 
-.how-visual img {
-  width: 100%;
+.how-visual .trail-map-plane {
+  min-height: 0;
   height: 100%;
-  min-height: 300px;
-  object-fit: cover;
-}
-
-.map-tease {
-  position: absolute;
-  inset: auto 8% 10% 8%;
-  padding: 0.85rem 1rem;
-  background: rgba(38, 70, 83, 0.78);
-  border: 1px solid rgba(168, 218, 220, 0.28);
-  backdrop-filter: blur(6px);
-  color: var(--sand);
-}
-
-.map-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.map-route {
-  stroke-dasharray: 280;
-  stroke-dashoffset: 280;
-}
-
-.how.is-visible .map-route {
-  animation: route-draw 1.8s ease forwards 0.2s;
+  aspect-ratio: 10 / 7;
 }
 
 .team {
@@ -803,14 +780,9 @@
   .hero-tagline,
   .hero-lede,
   .hero-actions,
-  .map-route,
   .trail-visual img {
     animation: none !important;
     transition: none !important;
-  }
-
-  .how.is-visible .map-route {
-    stroke-dashoffset: 0;
   }
 
   .reveal,
