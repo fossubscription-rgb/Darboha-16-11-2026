@@ -12,7 +12,7 @@ import {
 import type { Member } from '../types'
 
 export function CeoOverview() {
-  const { store } = useAdmin()
+  const { store, unread } = useAdmin()
   const counts = {
     draft: store.places.filter((p) => p.status === 'draft').length,
     awaiting: store.places.filter((p) => p.status === 'awaiting_safety').length,
@@ -31,7 +31,12 @@ export function CeoOverview() {
       <div className="admin-page-head">
         <div>
           <h1>Overview</h1>
-          <p>Live counts and activity from Supabase.</p>
+          <p>
+            Live counts and activity from Supabase.
+            {unread.total > 0
+              ? ` ${unread.total} unread for you (awaiting safety + ready).`
+              : ''}
+          </p>
         </div>
       </div>
       <div className="admin-stats">
@@ -41,11 +46,17 @@ export function CeoOverview() {
         </div>
         <div className="admin-stat">
           <div className="n">{counts.awaiting}</div>
-          <div className="l">Awaiting safety</div>
+          <div className="l">
+            Awaiting safety
+            {unread.awaiting_safety > 0 ? ` · ${unread.awaiting_safety} new` : ''}
+          </div>
         </div>
         <div className="admin-stat">
           <div className="n">{counts.ready}</div>
-          <div className="l">Ready</div>
+          <div className="l">
+            Ready
+            {unread.ready > 0 ? ` · ${unread.ready} new` : ''}
+          </div>
         </div>
         <div className="admin-stat">
           <div className="n">{counts.published}</div>
@@ -124,7 +135,7 @@ export function CeoOverview() {
 }
 
 export function CeoPlaces() {
-  const { store } = useAdmin()
+  const { store, unread } = useAdmin()
   return (
     <div>
       <div className="admin-crumb">CEO / Places</div>
@@ -160,6 +171,13 @@ export function CeoPlaces() {
                     <Link to={`/admin/ceo/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
                     </Link>
+                    {unread.byPlace[p.id]?.length ? (
+                      <span
+                        className="admin-unread-dot"
+                        title="Unread for you"
+                        aria-label="Unread"
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>

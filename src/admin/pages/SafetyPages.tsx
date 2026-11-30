@@ -5,7 +5,7 @@ import { PlaceCoverThumb } from '../components/PlaceCoverThumb'
 import { PlaceEditor } from '../components/PlaceEditor'
 
 export function SafetyQueue() {
-  const { store } = useAdmin()
+  const { store, unread } = useAdmin()
   const queue = store.places.filter((p) =>
     ['awaiting_safety', 'needs_changes', 'rejected'].includes(p.status),
   )
@@ -41,6 +41,13 @@ export function SafetyQueue() {
                   </td>
                   <td>
                     <Link to={`/admin/safety/places/${p.id}`}>{p.nameEn}</Link>
+                    {unread.byPlace[p.id]?.length ? (
+                      <span
+                        className="admin-unread-dot"
+                        title="Unread for you"
+                        aria-label="Unread"
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>
@@ -60,7 +67,7 @@ export function SafetyQueue() {
 }
 
 export function SafetyAllPlaces() {
-  const { store } = useAdmin()
+  const { store, unread } = useAdmin()
   return (
     <div>
       <div className="admin-crumb">Safety / All places</div>
@@ -95,6 +102,13 @@ export function SafetyAllPlaces() {
                     <Link to={`/admin/safety/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
                     </Link>
+                    {unread.byPlace[p.id]?.length ? (
+                      <span
+                        className="admin-unread-dot"
+                        title="Unread for you"
+                        aria-label="Unread"
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>

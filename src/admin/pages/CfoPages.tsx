@@ -210,7 +210,7 @@ export function CfoDraftEditor() {
 }
 
 export function CfoPlaces() {
-  const { store } = useAdmin()
+  const { store, unread } = useAdmin()
   return (
     <div>
       <div className="admin-crumb">CFO / VP · Places</div>
@@ -220,6 +220,9 @@ export function CfoPlaces() {
           <p>
             VP glance — trail fields stay read-only. Open a place to Mark Ready,
             Needs changes, or Reject, and to leave CEO/CFO notes for DAs.
+            {unread.awaiting_safety > 0
+              ? ` ${unread.awaiting_safety} awaiting safety unread.`
+              : ''}
           </p>
         </div>
       </div>
@@ -249,6 +252,13 @@ export function CfoPlaces() {
                     <Link to={`/admin/cfo/places/${p.id}`}>
                       {p.nameEn || 'Untitled'}
                     </Link>
+                    {unread.byPlace[p.id]?.length ? (
+                      <span
+                        className="admin-unread-dot"
+                        title="Unread for you"
+                        aria-label="Unread"
+                      />
+                    ) : null}
                   </td>
                   <td>
                     <span className="admin-owner-pill">{p.ownerLabel}</span>

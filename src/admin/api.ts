@@ -3,6 +3,7 @@ import { ensurePlaceSlug } from '../lib/publicPlaces'
 import { formatPlaceOwner } from './constants'
 import { normalizePlacePhotos } from './photos'
 import { sortPhotosCoverFirst } from './store'
+import type { PlaceReadReceipt, UnreadKind } from './unread'
 import type {
   ActivityItem,
   FinanceDraft,
@@ -30,6 +31,7 @@ export type AdminBundle = {
   finance: FinanceDraft[]
   activity: ActivityItem[]
   waitlist: WaitlistRow[]
+  placeReads: PlaceReadReceipt[]
 }
 
 type PlaceRow = {
@@ -448,12 +450,58 @@ export async function fetchAdminBundle(
     }))
   }
 
+  const readsRes = await client
+    .from('admin_place_reads')
+    .select('place_id, kind, read_at')
+  if (readsRes.error) throw readsRes.error
+  const placeReads: PlaceReadReceipt[] = (readsRes.data ?? []).flatMap(
+    (row) => {
+      const kind = row.kind as UnreadKind
+      if (
+        kind !== 'awaiting_safety' &&
+        kind !== 'needs_changes' &&
+        kind !== 'ready' &&
+        kind !== 'da_notes'
+      ) {
+        return []
+      }
+      return [
+        {
+          placeId: row.place_id as string,
+          kind,
+          readAt: row.read_at as string,
+        },
+      ]
+    },
+  )
+
   return {
     members: (membersRes.data as MemberRow[]).map(mapMember),
     places: (placesRes.data as unknown as PlaceRow[]).map(mapPlace),
     finance,
     activity,
     waitlist,
+    placeReads,
+  }
+}
+
+/** Persist that the current admin has seen role-relevant kinds on a place. */
+export async function markPlaceReadApi(
+  placeId: string,
+  kinds: UnreadKind[],
+): Promise<void> {
+  if (!placeId || kinds.length === 0) return
+  const client = requireClient()
+  const { data, error } = await client.rpc('admin_mark_place_read', {
+    p_place_id: placeId,
+    p_kinds: kinds,
+  })
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Could not mark place as read'))
+  }
+  const result = data as { ok?: boolean; marked?: number } | null
+  if (result && result.ok === false) {
+    throw new Error('Could not mark place as read')
   }
 }
 
