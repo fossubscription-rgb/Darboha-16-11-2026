@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  'cb54a0c5b9adb983ce933b6505ae76c5e0f8845d'
+  '47d48696744d7feb5dee2fe39007b849938a25e2'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
