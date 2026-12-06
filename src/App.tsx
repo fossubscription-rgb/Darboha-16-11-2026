@@ -3,7 +3,9 @@ import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { joinWaitlistApi } from './admin/api'
 import { isSupabaseConfigured } from './lib/supabase'
-import { copy, type Lang } from './i18n'
+import { listPublishedPlaces } from './lib/publicPlaces'
+import { mapPublishedToTrail } from './lib/publishedTrails'
+import { copy, type Lang, type Trail } from './i18n'
 import {
   applyDocumentSeo,
   readLangFromUrl,
@@ -16,7 +18,7 @@ import './TrailMapVisual.css'
 
 const LANG_KEY = 'darboha-lang'
 
-type DifficultyFilter = 'all' | 'easy' | 'moderate' | 'varies'
+type DifficultyFilter = 'all' | 'easy' | 'moderate' | 'hard' | 'varies'
 type SeasonFilter = 'all' | 'cool' | 'shoulder'
 
 function useReveal<T extends HTMLElement>() {
@@ -72,6 +74,10 @@ function App() {
   const [difficultyFilter, setDifficultyFilter] =
     useState<DifficultyFilter>('all')
   const [seasonFilter, setSeasonFilter] = useState<SeasonFilter>('all')
+  const [publishedPlaces, setPublishedPlaces] = useState<
+    Awaited<ReturnType<typeof listPublishedPlaces>>
+  >([])
+  const [trailsLoading, setTrailsLoading] = useState(true)
 
   const promiseRef = useReveal<HTMLElement>()
   const trailsRef = useReveal<HTMLElement>()
@@ -83,14 +89,19 @@ function App() {
   const t = copy[lang]
   const nextLang: Lang = lang === 'en' ? 'ar' : 'en'
 
+  const trails: Trail[] = useMemo(
+    () => publishedPlaces.map((place) => mapPublishedToTrail(place, lang)),
+    [publishedPlaces, lang],
+  )
+
   const filteredTrails = useMemo(() => {
-    return t.trails.items.filter((trail) => {
+    return trails.filter((trail) => {
       const difficultyOk =
         difficultyFilter === 'all' || trail.difficultyKey === difficultyFilter
       const seasonOk = matchesSeason(trail.seasonMonths, seasonFilter)
       return difficultyOk && seasonOk
     })
-  }, [t.trails.items, difficultyFilter, seasonFilter])
+  }, [trails, difficultyFilter, seasonFilter])
 
   useEffect(() => {
     applyDocumentSeo(lang)
@@ -101,6 +112,32 @@ function App() {
       /* ignore */
     }
   }, [lang])
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      if (!isSupabaseConfigured()) {
+        if (!cancelled) {
+          setPublishedPlaces([])
+          setTrailsLoading(false)
+        }
+        return
+      }
+      setTrailsLoading(true)
+      try {
+        const rows = await listPublishedPlaces()
+        if (!cancelled) setPublishedPlaces(rows)
+      } catch {
+        if (!cancelled) setPublishedPlaces([])
+      } finally {
+        if (!cancelled) setTrailsLoading(false)
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   function toggleLang() {
     setLang(nextLang)
@@ -250,7 +287,7 @@ function App() {
             <p className="eyebrow">{t.trails.eyebrow}</p>
             <h2>{t.trails.title}</h2>
             <p className="section-lede">{t.trails.lede}</p>
-            {t.trails.items.length > 0 ? (
+            {trails.length > 0 ? (
               <div className="trail-filters" role="group" aria-label="Trail filters">
                 <label>
                   <span>{t.trails.filterDifficulty}</span>
@@ -266,6 +303,9 @@ function App() {
                     </option>
                     <option value="moderate">
                       {lang === 'ar' ? 'متوسط' : 'Moderate'}
+                    </option>
+                    <option value="hard">
+                      {lang === 'ar' ? 'صعب' : 'Hard'}
                     </option>
                     <option value="varies">
                       {lang === 'ar' ? 'متفاوت' : 'Varies'}
@@ -293,48 +333,62 @@ function App() {
             ) : null}
           </div>
 
-          {t.trails.items.length === 0 ? (
+          {trailsLoading ? (
+            <p className="trail-empty" aria-live="polite">
+              …
+            </p>
+          ) : trails.length === 0 ? (
             <p className="trail-empty">{t.trails.emptyCatalog}</p>
           ) : filteredTrails.length === 0 ? (
             <p className="trail-empty">{t.trails.emptyFiltered}</p>
           ) : (
             <ul className="trail-list">
-              {filteredTrails.map((trail, index) => (
-                <li
-                  key={trail.id}
-                  className="trail-row"
-                  style={{ ['--i' as string]: index }}
-                >
-                  <figure className="trail-visual">
-                    <img
-                      src={trail.image}
-                      alt=""
-                      width={1200}
-                      height={800}
-                      loading="lazy"
-                    />
-                  </figure>
-                  <div className="trail-copy">
-                    <p className="trail-region">{trail.region}</p>
-                    <h3>{trail.name}</h3>
-                    <p className="trail-blurb">{trail.blurb}</p>
-                    <dl className="trail-meta">
-                      <div>
-                        <dt>{t.trails.metaDistance}</dt>
-                        <dd>{trail.distance}</dd>
+              {filteredTrails.map((trail, index) => {
+                const path = trail.href || `/places/${trail.id}`
+                const hrefWithLang = `${path}?lang=${lang}`
+                return (
+                  <li
+                    key={trail.id}
+                    className="trail-row"
+                    style={{ ['--i' as string]: index }}
+                  >
+                    <Link
+                      className="trail-link"
+                      to={hrefWithLang}
+                      aria-label={trail.name}
+                    >
+                      <figure className="trail-visual">
+                        <img
+                          src={trail.image}
+                          alt=""
+                          width={1200}
+                          height={800}
+                          loading="lazy"
+                        />
+                      </figure>
+                      <div className="trail-copy">
+                        <p className="trail-region">{trail.region}</p>
+                        <h3>{trail.name}</h3>
+                        <p className="trail-blurb">{trail.blurb}</p>
+                        <dl className="trail-meta">
+                          <div>
+                            <dt>{t.trails.metaDistance}</dt>
+                            <dd>{trail.distance}</dd>
+                          </div>
+                          <div>
+                            <dt>{t.trails.metaDifficulty}</dt>
+                            <dd>{trail.difficulty}</dd>
+                          </div>
+                          <div>
+                            <dt>{t.trails.metaSeason}</dt>
+                            <dd>{trail.season}</dd>
+                          </div>
+                        </dl>
                       </div>
-                      <div>
-                        <dt>{t.trails.metaDifficulty}</dt>
-                        <dd>{trail.difficulty}</dd>
-                      </div>
-                      <div>
-                        <dt>{t.trails.metaSeason}</dt>
-                        <dd>{trail.season}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>

@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  '47d48696744d7feb5dee2fe39007b849938a25e2'
+  '61cef0fefae10adbd7a0653848108637bff78655'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -66,9 +66,9 @@ async function main() {
     'site/sitemap.xml',
     'site/favicon.svg',
     'site/vercel.json',
-    'site/assets/index-nDuWjf2F.js',
-    'site/assets/index-ClK_1fcl.css',
-    'site/assets/AdminApp-StDRTfwc.js',
+    'site/assets/index-u-jWPY1_.js',
+    'site/assets/index-L4KrDR8k.css',
+    'site/assets/AdminApp-UJHW4pHC.js',
     'site/assets/AdminApp-DJHyCo4N.css',
     'site/branding/darboha-logo-dark.svg',
     'site/branding/darboha-logo-light.svg',
@@ -80,6 +80,42 @@ async function main() {
       `${RAW}/${rel}`,
       `${RAW}/site/${bare}`,
     ])
+  }
+
+  // Flatten tip site/ into deploy root (index, assets, branding, robots, sitemap).
+  const flatten = [
+    ['site/index.html', 'index.html'],
+    ['site/robots.txt', 'robots.txt'],
+    ['site/sitemap.xml', 'sitemap.xml'],
+    ['site/favicon.svg', 'favicon.svg'],
+    ['site/vercel.json', 'vercel.json'],
+    ['site/assets/index-u-jWPY1_.js', 'assets/index-u-jWPY1_.js'],
+    ['site/assets/index-L4KrDR8k.css', 'assets/index-L4KrDR8k.css'],
+    ['site/assets/AdminApp-UJHW4pHC.js', 'assets/AdminApp-UJHW4pHC.js'],
+    ['site/assets/AdminApp-DJHyCo4N.css', 'assets/AdminApp-DJHyCo4N.css'],
+    ['site/branding/darboha-logo-dark.svg', 'branding/darboha-logo-dark.svg'],
+    ['site/branding/darboha-logo-light.svg', 'branding/darboha-logo-light.svg'],
+  ]
+  for (const [fromRel, toRel] of flatten) {
+    const from = path.join(out, fromRel)
+    const to = path.join(out, toRel)
+    try {
+      await access(from)
+      await ensureDir(path.dirname(to))
+      await copyFile(from, to)
+      console.log('flatten', fromRel, '->', toRel)
+    } catch {
+      // also try bare path (tryLocalOrFetch wrote without site/ prefix)
+      const bare = path.join(out, fromRel.replace(/^site\//, ''))
+      try {
+        await access(bare)
+        await ensureDir(path.dirname(to))
+        await copyFile(bare, to)
+        console.log('flatten-bare', bare, '->', toRel)
+      } catch (err) {
+        console.warn('flatten-miss', fromRel, String(err.message || err))
+      }
+    }
   }
 
   // Prefer live images (large); fall back to GitHub tip
