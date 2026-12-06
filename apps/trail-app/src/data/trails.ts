@@ -1,31 +1,53 @@
+import { nearSame } from '../lib/geo'
+
 export type LatLng = { lat: number; lng: number }
 
 export type TrailWaypoint = LatLng & {
   id: string
   label: string
   note?: string
+  kind?: 'start' | 'end' | 'point' | 'amenity'
 }
 
-export type StubTrail = {
+export type TrailAmenity = LatLng & {
+  id: string
+  name: string
+  kind: string
+  mapsUrl?: string
+}
+
+export type TrailPhoto = {
+  url: string
+  caption?: string
+  isCover?: boolean
+}
+
+export type FollowTrail = {
   id: string
   slug: string
   name: string
   region: string
-  difficulty: 'Easy' | 'Moderate' | 'Hard'
+  difficulty: string
+  /** Display length (may come from place field or path measure). */
   lengthKm: number
-  estHours: number
+  lengthLabel: string
+  durationLabel: string
   season: string
   blurb: string
-  /** Stub polyline — fictional demo route near Muscat foothills */
+  source: 'stub' | 'live'
   path: LatLng[]
   waypoints: TrailWaypoint[]
+  amenities: TrailAmenity[]
+  photos: TrailPhoto[]
+  startLabel?: string
+  endLabel?: string
 }
 
 /**
  * Prototype-only stub trails. Not real published DA places.
- * Coords are approximate foothill stubs for map UX — replace with live data later.
+ * Coords are approximate — replace with live data when published.
  */
-export const STUB_TRAILS: StubTrail[] = [
+export const STUB_TRAILS: FollowTrail[] = [
   {
     id: 'stub-wadi-glow',
     slug: 'wadi-glow-loop',
@@ -33,11 +55,12 @@ export const STUB_TRAILS: StubTrail[] = [
     region: 'Al Hajar foothills (stub)',
     difficulty: 'Moderate',
     lengthKm: 6.4,
-    estHours: 2.5,
+    lengthLabel: '6.4 km',
+    durationLabel: '~2.5 h',
     season: 'Oct–Apr',
     blurb:
       'Self-guided sample loop for the map companion. Follow the turquoise route — no tour guide required.',
-    // Inland stub near Nizwa/Jebel area — fictional polyline for UX only
+    source: 'stub',
     path: [
       { lat: 23.12, lng: 57.52 },
       { lat: 23.128, lng: 57.528 },
@@ -60,6 +83,7 @@ export const STUB_TRAILS: StubTrail[] = [
         lng: 57.52,
         label: 'Trailhead',
         note: 'Park and check water before you start.',
+        kind: 'start',
       },
       {
         id: 'ridge',
@@ -67,6 +91,7 @@ export const STUB_TRAILS: StubTrail[] = [
         lng: 57.548,
         label: 'Ridge lookout',
         note: 'Short pause — stay on the marked line.',
+        kind: 'point',
       },
       {
         id: 'end',
@@ -74,8 +99,21 @@ export const STUB_TRAILS: StubTrail[] = [
         lng: 57.52,
         label: 'Return',
         note: 'Loop closes at the trailhead.',
+        kind: 'end',
       },
     ],
+    amenities: [
+      {
+        id: 'water',
+        lat: 23.136,
+        lng: 57.534,
+        name: 'Seasonal water note',
+        kind: 'water',
+      },
+    ],
+    photos: [],
+    startLabel: 'Trailhead',
+    endLabel: 'Return',
   },
   {
     id: 'stub-coast-spur',
@@ -84,10 +122,12 @@ export const STUB_TRAILS: StubTrail[] = [
     region: 'Capital coast (stub)',
     difficulty: 'Easy',
     lengthKm: 3.2,
-    estHours: 1.25,
+    lengthLabel: '3.2 km',
+    durationLabel: '~1.25 h',
     season: 'Year-round*',
     blurb:
       'Shorter stub route to practice follow-along map mode. Heat caution still applies.',
+    source: 'stub',
     path: [
       { lat: 23.62, lng: 58.48 },
       { lat: 23.622, lng: 58.486 },
@@ -103,6 +143,7 @@ export const STUB_TRAILS: StubTrail[] = [
         lng: 58.48,
         label: 'Start',
         note: 'Easy spur — follow the sand-gold pins.',
+        kind: 'start',
       },
       {
         id: 'end',
@@ -110,11 +151,28 @@ export const STUB_TRAILS: StubTrail[] = [
         lng: 58.508,
         label: 'Turnaround',
         note: 'Retrace or continue when live trails ship.',
+        kind: 'end',
       },
     ],
+    amenities: [],
+    photos: [],
+    startLabel: 'Start',
+    endLabel: 'Turnaround',
   },
 ]
 
-export function getTrailBySlug(slug: string): StubTrail | undefined {
+export function getStubTrailBySlug(slug: string): FollowTrail | undefined {
   return STUB_TRAILS.find((t) => t.slug === slug)
+}
+
+/** Build a follow polyline from start → amenity points → end (prototype). */
+export function buildPathFromEnds(
+  start: LatLng,
+  end: LatLng,
+  amenityPts: LatLng[] = [],
+): LatLng[] {
+  const mids = amenityPts.filter(
+    (p) => !nearSame(p, start) && !nearSame(p, end),
+  )
+  return [start, ...mids, end]
 }

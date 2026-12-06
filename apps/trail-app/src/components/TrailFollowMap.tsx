@@ -4,7 +4,8 @@ import 'leaflet/dist/leaflet.css'
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
-import type { LatLng, StubTrail, TrailWaypoint } from '../data/trails'
+import type { FollowTrail, LatLng, TrailWaypoint } from '../data/trails'
+import { pathPrefix } from '../lib/geo'
 
 const DefaultIcon = L.icon({
   iconUrl: markerIcon,
@@ -29,10 +30,14 @@ const youIcon = L.divIcon({
 })
 
 type Props = {
-  trail: StubTrail
+  trail: FollowTrail
   position: LatLng
   activeWaypoint: TrailWaypoint | null
   progress: number
+  remainingLabel: string
+  bearingLabel: string
+  followMe: boolean
+  modeLabel: string
 }
 
 export function TrailFollowMap({
@@ -40,14 +45,20 @@ export function TrailFollowMap({
   position,
   activeWaypoint,
   progress,
+  remainingLabel,
+  bearingLabel,
+  followMe,
+  modeLabel,
 }: Props) {
   const mapEl = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
   const youRef = useRef<L.Marker | null>(null)
   const routeRef = useRef<L.Polyline | null>(null)
+  const doneRef = useRef<L.Polyline | null>(null)
 
   useEffect(() => {
     if (!mapEl.current || mapRef.current) return
+    if (!trail.path.length) return
 
     const map = L.map(mapEl.current, {
       center: [trail.path[0].lat, trail.path[0].lng],
@@ -65,30 +76,65 @@ export function TrailFollowMap({
 
     const latlngs: L.LatLngExpression[] = trail.path.map((p) => [p.lat, p.lng])
     const route = L.polyline(latlngs, {
-      color: '#2A9D8F',
-      weight: 5,
-      opacity: 0.92,
+      color: '#A8DADC',
+      weight: 6,
+      opacity: 0.85,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map)
     routeRef.current = route
 
+    const done = L.polyline([], {
+      color: '#2A9D8F',
+      weight: 5,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(map)
+    doneRef.current = done
+
     for (const wp of trail.waypoints) {
+      const fill =
+        wp.kind === 'start'
+          ? '#2A9D8F'
+          : wp.kind === 'end'
+            ? '#E9C46A'
+            : wp.kind === 'amenity'
+              ? '#F5F5F5'
+              : '#E9C46A'
       L.circleMarker([wp.lat, wp.lng], {
-        radius: 7,
+        radius: wp.kind === 'amenity' ? 6 : 8,
         color: '#264653',
         weight: 2,
-        fillColor: '#E9C46A',
+        fillColor: fill,
         fillOpacity: 1,
       })
-        .bindPopup(`<strong>${wp.label}</strong>${wp.note ? `<br/>${wp.note}` : ''}`)
+        .bindPopup(
+          `<strong>${wp.label}</strong>${wp.note ? `<br/>${wp.note}` : ''}`,
+        )
+        .addTo(map)
+    }
+
+    for (const a of trail.amenities) {
+      const already = trail.waypoints.some(
+        (w) => Math.abs(w.lat - a.lat) < 1e-5 && Math.abs(w.lng - a.lng) < 1e-5,
+      )
+      if (already) continue
+      L.circleMarker([a.lat, a.lng], {
+        radius: 5,
+        color: '#264653',
+        weight: 1.5,
+        fillColor: '#A8DADC',
+        fillOpacity: 0.95,
+      })
+        .bindPopup(`<strong>${a.name}</strong><br/>${a.kind}`)
         .addTo(map)
     }
 
     const you = L.marker([position.lat, position.lng], {
       icon: youIcon,
       zIndexOffset: 500,
-      title: 'You (simulated)',
+      title: 'You',
     }).addTo(map)
     youRef.current = you
 
@@ -99,7 +145,6 @@ export function TrailFollowMap({
       map.fitBounds(route.getBounds().pad(0.22))
     }
     fit()
-    // Layout may settle after first paint (flex map stage)
     const raf = window.requestAnimationFrame(fit)
     const t = window.setTimeout(fit, 120)
 
@@ -110,19 +155,26 @@ export function TrailFollowMap({
       mapRef.current = null
       youRef.current = null
       routeRef.current = null
+      doneRef.current = null
     }
-    // trail identity is stable per mount
   }, [trail.id])
 
   useEffect(() => {
     youRef.current?.setLatLng([position.lat, position.lng])
-  }, [position.lat, position.lng])
+    const prefix = pathPrefix(trail.path, progress).map(
+      (p) => [p.lat, p.lng] as L.LatLngExpression,
+    )
+    doneRef.current?.setLatLngs(prefix)
+    if (followMe && mapRef.current) {
+      mapRef.current.panTo([position.lat, position.lng], { animate: true })
+    }
+  }, [position.lat, position.lng, progress, followMe, trail.path])
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !activeWaypoint) return
+    if (!map || !activeWaypoint || followMe) return
     map.panTo([activeWaypoint.lat, activeWaypoint.lng], { animate: true })
-  }, [activeWaypoint])
+  }, [activeWaypoint, followMe])
 
   const pct = Math.round(progress * 100)
 
@@ -131,11 +183,17 @@ export function TrailFollowMap({
       <div ref={mapEl} style={{ width: '100%', height: '100%' }} />
       <div className="map-hud">
         <div className="hud-chip">
-          Following · <strong>{pct}%</strong> along route
+          {modeLabel} · <strong>{pct}%</strong>
+        </div>
+        <div className="hud-chip">
+          Left · <strong>{remainingLabel}</strong>
+        </div>
+        <div className="hud-chip">
+          Bearing · <strong>{bearingLabel}</strong>
         </div>
         {activeWaypoint ? (
           <div className="hud-chip">
-            Next: <strong>{activeWaypoint.label}</strong>
+            Focus · <strong>{activeWaypoint.label}</strong>
           </div>
         ) : null}
       </div>
