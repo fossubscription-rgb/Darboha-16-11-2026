@@ -8,9 +8,11 @@ import {
   sortPhotosCoverFirst,
 } from '../store'
 import {
+  canFullyEditCeoOwnedPlace,
   canTransferPlaceOwnership,
   DIFFICULTY_OPTIONS,
   formatPlaceOwner,
+  isCeoOwnedPlace,
   isDataAnalystRole,
   MONTHS,
   SAFETY_DROPDOWNS,
@@ -57,11 +59,18 @@ const AMENITY_KINDS: { value: PlaceAmenity['kind']; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
-function modeFor(role: RoleKey, _place: Place, _memberId: string): Mode {
+function modeFor(role: RoleKey, place: Place, _memberId: string): Mode {
+  // CEO-owned places: CEO + VP/CFO full edit; Safety keeps Safety-tab;
+  // DAs and everyone else are view-only on trail content.
+  if (isCeoOwnedPlace(place)) {
+    if (canFullyEditCeoOwnedPlace(role)) return 'ceo'
+    if (role === 'safety') return 'safety'
+    return 'readonly'
+  }
   if (role === 'safety') return 'safety'
   if (role === 'ceo') return 'ceo'
   if (role === 'cfo') return 'readonly'
-  // DAs may edit coworkers' places; Whose work stays on created_by until transfer.
+  // DAs may edit coworkers' (non-CEO) places; Whose work stays on created_by until transfer.
   if (isDataAnalystRole(role)) return 'da'
   return 'readonly'
 }
@@ -181,6 +190,7 @@ export function PlaceEditor({
     )
   }
 
+  const ceoOwned = isCeoOwnedPlace(place)
   const daEditable = mode === 'da' || mode === 'ceo'
   const safetyEditable = mode === 'safety' || mode === 'ceo'
   const showSafetyTab = mode !== 'da'
@@ -195,11 +205,12 @@ export function PlaceEditor({
   const isOwnPlace = place.createdBy === session.memberId
   const editingCoworkerPlace =
     mode === 'da' && isDataAnalystRole(session.roleKey) && !isOwnPlace
+  /** Delete stays CEO-only (or DA on own non-CEO place) — VP full edit does not imply delete. */
   const canDeletePlace =
-    mode === 'ceo' || (mode === 'da' && isOwnPlace)
+    session.roleKey === 'ceo' || (mode === 'da' && isOwnPlace)
   const canTransfer =
     canTransferPlaceOwnership(session.roleKey) &&
-    (mode === 'da' || mode === 'ceo')
+    (mode === 'da' || (mode === 'ceo' && session.roleKey === 'ceo'))
   const transferCandidates = store.members.filter(
     (m) => canOwnPlace(m) && m.id !== place.createdBy,
   )
@@ -962,23 +973,34 @@ export function PlaceEditor({
         </div>
       )}
 
-      {mode === 'readonly' && session.roleKey === 'cfo' && (
+      {mode === 'ceo' &&
+        ceoOwned &&
+        session.roleKey === 'cfo' && (
+          <div className="admin-banner info">
+            CEO-owned place — as VP/CFO you can fully edit trail + Safety. DAs
+            stay view-only on CEO-owned places.
+          </div>
+        )}
+      {mode === 'readonly' && session.roleKey === 'cfo' && !ceoOwned && (
         <div className="admin-banner info">
           Trail fields are read-only. As VP you can Mark Ready, Needs changes,
           or Reject when status is Awaiting safety / Needs changes. As CFO you
           can leave notes for DAs below.
         </div>
       )}
-      {mode === 'readonly' && session.roleKey !== 'cfo' && (
-        <div className="admin-banner">
-          View only — owned by {place.ownerLabel}. Fields are read-only (no
-          edits).
-        </div>
-      )}
+      {mode === 'readonly' &&
+        (ceoOwned || session.roleKey !== 'cfo') && (
+          <div className="admin-banner">
+            {ceoOwned
+              ? `View only — CEO-owned place (${place.ownerLabel}). Only CEO and VP/CFO can edit trail content.`
+              : `View only — owned by ${place.ownerLabel}. Fields are read-only (no edits).`}
+          </div>
+        )}
       {mode === 'safety' && (
         <div className="admin-banner info">
-          DA fields are read-only. Complete Safety dropdowns + emergency
-          contacts, then pick nearest clinic on the OSM map before Mark Ready.
+          {ceoOwned
+            ? 'CEO-owned place — trail fields are read-only. You can still complete the Safety tab, then Mark Ready / Needs changes / Reject.'
+            : 'DA fields are read-only. Complete Safety dropdowns + emergency contacts, then pick nearest clinic on the OSM map before Mark Ready.'}
         </div>
       )}
       {mode === 'da' && hasDaNotes && (

@@ -137,6 +137,23 @@ export function isDataAnalystRole(roleKey: string | undefined | null): boolean {
   return roleKey === 'da1' || roleKey === 'da2'
 }
 
+/** Place owned by the CEO role (Whose work = CEO). */
+export function isCeoOwnedPlace(place: {
+  ownerRoleKey?: string | null
+}): boolean {
+  return place.ownerRoleKey === 'ceo'
+}
+
+/**
+ * Trail/content editors for CEO-owned places: CEO + CFO/VP only.
+ * DAs and others stay view-only; Safety keeps Safety-tab mode separately.
+ */
+export function canFullyEditCeoOwnedPlace(
+  roleKey: string | undefined | null,
+): boolean {
+  return roleKey === 'ceo' || roleKey === 'cfo'
+}
+
 /** CEO and DAs may transfer place ownership (created_by). */
 export function canTransferPlaceOwnership(
   roleKey: string | undefined | null,
