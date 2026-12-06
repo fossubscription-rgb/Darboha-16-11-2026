@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  '794324046e3b9a6ae66edc3e2abb2bcee49e10d9'
+  '9bd670b263a92088f5226c83d98762cf124effc3'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -80,6 +80,42 @@ async function main() {
       `${RAW}/${rel}`,
       `${RAW}/site/${bare}`,
     ])
+  }
+
+  // Flatten tip site/ into deploy root (index, assets, branding, robots, sitemap).
+  const flatten = [
+    ['site/index.html', 'index.html'],
+    ['site/robots.txt', 'robots.txt'],
+    ['site/sitemap.xml', 'sitemap.xml'],
+    ['site/favicon.svg', 'favicon.svg'],
+    ['site/vercel.json', 'vercel.json'],
+    ['site/assets/index-DdHVZ3FI.js', 'assets/index-DdHVZ3FI.js'],
+    ['site/assets/index-CCxUedOO.css', 'assets/index-CCxUedOO.css'],
+    ['site/assets/AdminApp-COz8AO8X.js', 'assets/AdminApp-COz8AO8X.js'],
+    ['site/assets/AdminApp-DJHyCo4N.css', 'assets/AdminApp-DJHyCo4N.css'],
+    ['site/branding/darboha-logo-dark.svg', 'branding/darboha-logo-dark.svg'],
+    ['site/branding/darboha-logo-light.svg', 'branding/darboha-logo-light.svg'],
+  ]
+  for (const [fromRel, toRel] of flatten) {
+    const from = path.join(out, fromRel)
+    const to = path.join(out, toRel)
+    try {
+      await access(from)
+      await ensureDir(path.dirname(to))
+      await copyFile(from, to)
+      console.log('flatten', fromRel, '->', toRel)
+    } catch {
+      // also try bare path (tryLocalOrFetch wrote without site/ prefix)
+      const bare = path.join(out, fromRel.replace(/^site\//, ''))
+      try {
+        await access(bare)
+        await ensureDir(path.dirname(to))
+        await copyFile(bare, to)
+        console.log('flatten-bare', bare, '->', toRel)
+      } catch (err) {
+        console.warn('flatten-miss', fromRel, String(err.message || err))
+      }
+    }
   }
 
   // Prefer live images (large); fall back to GitHub tip
