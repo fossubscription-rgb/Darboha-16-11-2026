@@ -2,13 +2,17 @@ export type Lang = 'en' | 'ar'
 
 export type Trail = {
   id: string
+  /** Public place slug when set; used with href for `/places/…`. */
+  slug?: string | null
+  /** Canonical marketing path for this published place. */
+  href?: string
   image: string
   name: string
   region: string
   blurb: string
   distance: string
   difficulty: string
-  difficultyKey: 'easy' | 'moderate' | 'varies'
+  difficultyKey: 'easy' | 'moderate' | 'hard' | 'varies'
   season: string
   seasonMonths: number[]
 }

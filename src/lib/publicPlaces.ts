@@ -95,6 +95,24 @@ export async function listPublishedPlacesForSitemap(): Promise<
 }
 
 /**
+ * Marketing homepage catalogue: every place with status=published.
+ * Uses direct table select (RLS `places_select_published_public`) so slug
+ * and updated_at stay available — not a separate “featured” flag.
+ */
+export async function listPublishedPlaces(): Promise<PublicPlace[]> {
+  if (!supabase) return []
+
+  const { data, error } = await supabase
+    .from('places')
+    .select(PUBLIC_PLACE_SELECT)
+    .eq('status', 'published')
+    .order('updated_at', { ascending: false })
+
+  if (error) throw error
+  return (data ?? []).map((row) => mapPublicPlace(row as PublicPlaceRow))
+}
+
+/**
  * Resolve a published place by URL param (slug preferred, UUID ID fallback).
  * Returns null when missing or not published.
  */
