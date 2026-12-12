@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  '61cef0fefae10adbd7a0653848108637bff78655'
+  'e34dbcf8d47abae1c55bbfb5c2459df6a2a580b6'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -65,6 +65,12 @@ async function main() {
     'site/robots.txt',
     'site/sitemap.xml',
     'site/favicon.svg',
+    'site/favicon.ico',
+    'site/favicon.png',
+    'site/favicon-48.png',
+    'site/favicon-96.png',
+    'site/favicon-192.png',
+    'site/apple-touch-icon.png',
     'site/vercel.json',
     'site/assets/index-u-jWPY1_.js',
     'site/assets/index-L4KrDR8k.css',
@@ -88,6 +94,12 @@ async function main() {
     ['site/robots.txt', 'robots.txt'],
     ['site/sitemap.xml', 'sitemap.xml'],
     ['site/favicon.svg', 'favicon.svg'],
+    ['site/favicon.ico', 'favicon.ico'],
+    ['site/favicon.png', 'favicon.png'],
+    ['site/favicon-48.png', 'favicon-48.png'],
+    ['site/favicon-96.png', 'favicon-96.png'],
+    ['site/favicon-192.png', 'favicon-192.png'],
+    ['site/apple-touch-icon.png', 'apple-touch-icon.png'],
     ['site/vercel.json', 'vercel.json'],
     ['site/assets/index-u-jWPY1_.js', 'assets/index-u-jWPY1_.js'],
     ['site/assets/index-L4KrDR8k.css', 'assets/index-L4KrDR8k.css'],
