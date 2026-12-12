@@ -19,7 +19,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/((?!api/|assets/|images/|branding/|favicon\\.svg|robots\\.txt|sitemap\\.xml).*)",
+      "source": "/((?!api/|assets/|images/|branding/|favicon\\.ico|favicon\\.png|favicon\\.svg|favicon-48\\.png|favicon-96\\.png|favicon-192\\.png|apple-touch-icon\\.png|robots\\.txt|sitemap\\.xml).*)",
       "destination": "/index.html"
     }
   ]
