@@ -1,0 +1,322 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { AppChrome } from '../components/AppChrome'
+import { TrailFollowMap } from '../components/TrailFollowMap'
+import {
+  getStubTrailBySlug,
+  localizedTrailName,
+  localizedTrailRegion,
+  localizedWaypointLabel,
+  localizedWaypointNote,
+  type FollowTrail,
+  type LatLng,
+} from '../data/trails'
+import {
+  bearingDegrees,
+  compassLabel,
+  formatKm,
+  haversineKm,
+  pathLengthKm,
+  pathPrefix,
+  positionAlongPath,
+} from '../lib/geo'
+import { fetchLiveFollowTrailBySlug } from '../lib/publishedPlaces'
+import { useLocale } from '../i18n/LocaleContext'
+
+export function FollowTrailPage() {
+  const { slug = '' } = useParams()
+  const { t, lang } = useLocale()
+  const [trail, setTrail] = useState<FollowTrail | null | undefined>(undefined)
+  const [loadError, setLoadError] = useState<string | null>(null)
+
+  const [progress, setProgress] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [waypointIndex, setWaypointIndex] = useState(0)
+  const [followMe, setFollowMe] = useState(true)
+  const [gpsMode, setGpsMode] = useState(false)
+  const [gpsPos, setGpsPos] = useState<LatLng | null>(null)
+  const [gpsError, setGpsError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setTrail(undefined)
+    setLoadError(null)
+    setProgress(0)
+    setPlaying(false)
+    setWaypointIndex(0)
+    setGpsMode(false)
+    setGpsPos(null)
+    setGpsError(null)
+
+    const stub = getStubTrailBySlug(slug)
+    if (stub) {
+      setTrail(stub)
+      return
+    }
+
+    void fetchLiveFollowTrailBySlug(slug)
+      .then((live) => {
+        if (cancelled) return
+        setTrail(live)
+      })
+      .catch((err) => {
+        if (cancelled) return
+        setLoadError(err instanceof Error ? err.message : 'Failed to load')
+        setTrail(null)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [slug])
+
+  useEffect(() => {
+    if (!playing || !trail || gpsMode) return
+    const id = window.setInterval(() => {
+      setProgress((p) => {
+        const next = Math.min(1, p + 0.008)
+        if (next >= 1) setPlaying(false)
+        return next
+      })
+    }, 120)
+    return () => window.clearInterval(id)
+  }, [playing, trail, gpsMode])
+
+  useEffect(() => {
+    if (!gpsMode || !trail) return
+    if (!navigator.geolocation) {
+      setGpsError(t.follow.gpsUnavailable)
+      setGpsMode(false)
+      return
+    }
+    setGpsError(null)
+    const watch = navigator.geolocation.watchPosition(
+      (pos) => {
+        setGpsPos({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+      },
+      (err) => {
+        setGpsError(err.message || t.follow.gpsUnavailable)
+        setGpsMode(false)
+      },
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 12000 },
+    )
+    return () => navigator.geolocation.clearWatch(watch)
+  }, [gpsMode, trail, t.follow.gpsUnavailable])
+
+  const simPosition = useMemo(
+    () => (trail ? positionAlongPath(trail.path, progress) : { lat: 0, lng: 0 }),
+    [trail, progress],
+  )
+
+  const position = gpsMode && gpsPos ? gpsPos : simPosition
+  const activeWaypoint = trail?.waypoints[waypointIndex] ?? null
+
+  const stats = useMemo(() => {
+    if (!trail || trail.path.length < 2) {
+      return {
+        remainingLabel: '—',
+        bearingLabel: '—',
+        doneKm: 0,
+        totalKm: 0,
+      }
+    }
+    const totalKm = pathLengthKm(trail.path)
+    const doneKm = pathLengthKm(pathPrefix(trail.path, progress))
+    const remainingKm = Math.max(0, totalKm - doneKm)
+    const lookAhead = positionAlongPath(trail.path, Math.min(1, progress + 0.04))
+    const bearing = bearingDegrees(position, lookAhead)
+    return {
+      remainingLabel: formatKm(remainingKm),
+      bearingLabel: `${compassLabel(bearing)} ${Math.round(bearing)}°`,
+      doneKm,
+      totalKm,
+    }
+  }, [trail, progress, position])
+
+  const offRouteM =
+    gpsMode && gpsPos && trail
+      ? Math.round(
+          Math.min(...trail.path.map((p) => haversineKm(gpsPos, p) * 1000)),
+        )
+      : null
+
+  if (trail === undefined) {
+    return (
+      <AppChrome meta={t.metaLoading}>
+        <div className="page">
+          <p className="muted">{t.follow.loading}</p>
+        </div>
+      </AppChrome>
+    )
+  }
+
+  if (!trail) {
+    return (
+      <AppChrome meta={t.metaMissing}>
+        <div className="page not-found">
+          <h1>{t.follow.notFound}</h1>
+          <p>{loadError || t.follow.notFoundBody}</p>
+          <Link className="btn btn-primary" to="/">
+            {t.detail.back}
+          </Link>
+        </div>
+      </AppChrome>
+    )
+  }
+
+  const wpLabel = activeWaypoint
+    ? localizedWaypointLabel(activeWaypoint, lang)
+    : t.follow.onRoute
+  const wpNote = activeWaypoint
+    ? localizedWaypointNote(activeWaypoint, lang)
+    : t.follow.defaultNote
+
+  return (
+    <AppChrome meta={t.metaFollow}>
+      <div className="follow-layout">
+        <div className="follow-toolbar">
+          <div>
+            <h1>{localizedTrailName(trail, lang)}</h1>
+            <p className="sub">
+              {localizedTrailRegion(trail, lang)} · {trail.lengthLabel} ·{' '}
+              {gpsMode ? t.follow.deviceGps : t.follow.simulated}
+              {' · '}
+              {trail.source === 'live' ? t.follow.published : t.follow.stub}
+            </p>
+          </div>
+          <div className="toolbar-actions">
+            <Link className="btn btn-ghost" to={`/trail/${trail.slug}`}>
+              {t.follow.details}
+            </Link>
+            <Link className="btn btn-ghost" to="/">
+              {t.follow.all}
+            </Link>
+          </div>
+        </div>
+
+        <TrailFollowMap
+          trail={trail}
+          position={position}
+          activeWaypoint={activeWaypoint}
+          progress={gpsMode ? Math.min(0.99, progress) : progress}
+          remainingLabel={stats.remainingLabel}
+          bearingLabel={stats.bearingLabel}
+          followMe={followMe}
+          modeLabel={gpsMode ? t.map.gps : t.map.sim}
+          focusLabel={
+            activeWaypoint
+              ? localizedWaypointLabel(activeWaypoint, lang)
+              : undefined
+          }
+          labels={{
+            left: t.map.left,
+            bearing: t.map.bearing,
+            focus: t.map.focus,
+            recenter: t.map.recenter,
+          }}
+          onRecenter={() => setFollowMe(true)}
+        />
+
+        <section className="follow-panel" aria-label="Follow controls">
+          <h2>{wpLabel}</h2>
+          <p>{wpNote || t.follow.defaultNote}</p>
+
+          {gpsError ? <p className="follow-warn">{gpsError}</p> : null}
+          {offRouteM != null ? (
+            <p className="follow-hint">
+              {t.follow.nearest(offRouteM)}
+              {offRouteM > 250 ? t.follow.nearestOff : ''}
+            </p>
+          ) : null}
+
+          <ul className="waypoint-list">
+            {trail.waypoints.map((wp, i) => (
+              <li key={`${wp.id}-${i}`}>
+                <button
+                  type="button"
+                  aria-current={i === waypointIndex ? 'true' : undefined}
+                  onClick={() => {
+                    setPlaying(false)
+                    setWaypointIndex(i)
+                    setFollowMe(false)
+                  }}
+                >
+                  {localizedWaypointLabel(wp, lang)}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="sim-row">
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={gpsMode}
+              onClick={() => {
+                if (progress >= 1) {
+                  setProgress(0)
+                  setPlaying(true)
+                  return
+                }
+                setPlaying((v) => !v)
+              }}
+            >
+              {gpsMode
+                ? t.follow.simPausedGps
+                : playing
+                  ? t.follow.pause
+                  : progress >= 1
+                    ? t.follow.restart
+                    : t.follow.simulate}
+            </button>
+            <button
+              type="button"
+              className={`btn ${followMe ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setFollowMe((v) => !v)}
+            >
+              {followMe ? t.follow.followMeOn : t.follow.followMeOff}
+            </button>
+            <button
+              type="button"
+              className={`btn ${gpsMode ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => {
+                setPlaying(false)
+                setGpsMode((v) => !v)
+              }}
+            >
+              {gpsMode ? t.follow.useSim : t.follow.tryGps}
+            </button>
+            {progress > 0 && !gpsMode ? (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => {
+                  setProgress(0)
+                  setPlaying(false)
+                }}
+              >
+                {t.follow.reset}
+              </button>
+            ) : null}
+            <div
+              className="progress-bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress * 100)}
+              aria-label="Route progress"
+            >
+              <span style={{ width: `${progress * 100}%` }} />
+            </div>
+          </div>
+          <p className="follow-hint">
+            {t.follow.covered(
+              formatKm(stats.doneKm),
+              formatKm(stats.totalKm),
+            )}
+          </p>
+        </section>
+      </div>
+    </AppChrome>
+  )
+}
