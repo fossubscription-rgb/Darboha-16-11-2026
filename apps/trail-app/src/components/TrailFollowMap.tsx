@@ -38,6 +38,9 @@ type Props = {
   bearingLabel: string
   followMe: boolean
   modeLabel: string
+  focusLabel?: string
+  labels: { left: string; bearing: string; focus: string; recenter: string }
+  onRecenter?: () => void
 }
 
 export function TrailFollowMap({
@@ -49,6 +52,9 @@ export function TrailFollowMap({
   bearingLabel,
   followMe,
   modeLabel,
+  focusLabel,
+  labels,
+  onRecenter,
 }: Props) {
   const mapEl = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -186,15 +192,24 @@ export function TrailFollowMap({
           {modeLabel} · <strong>{pct}%</strong>
         </div>
         <div className="hud-chip">
-          Left · <strong>{remainingLabel}</strong>
+          {labels.left} · <strong>{remainingLabel}</strong>
         </div>
         <div className="hud-chip">
-          Bearing · <strong>{bearingLabel}</strong>
+          {labels.bearing} · <strong>{bearingLabel}</strong>
         </div>
-        {activeWaypoint ? (
+        {focusLabel ? (
           <div className="hud-chip">
-            Focus · <strong>{activeWaypoint.label}</strong>
+            {labels.focus} · <strong>{focusLabel}</strong>
           </div>
+        ) : null}
+        {!followMe && onRecenter ? (
+          <button
+            type="button"
+            className="hud-chip hud-chip--btn"
+            onClick={onRecenter}
+          >
+            {labels.recenter}
+          </button>
         ) : null}
       </div>
     </div>

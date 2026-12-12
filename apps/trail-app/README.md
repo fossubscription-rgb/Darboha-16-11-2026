@@ -9,12 +9,13 @@ Self-guided trails **map companion** for the Darboha product.
 - Separate app under `apps/trail-app`
 - Brand palette from project prefs (navy / turquoise / sky / sand / grey / white)
 - Screens:
-  - `/` — trail catalog (stubs + optional published places)
+  - `/` — catalog with difficulty + season filters (stubs + optional published places)
   - `/trail/:slug` — trail detail (cover, start/end, amenities)
   - `/follow/:slug` — map follow (remaining distance, bearing, follow-me, simulate walk, optional device GPS)
+- Brand shell: official logo + locked motto (EN/AR); EN ↔ AR toggle with RTL
 - Optional Supabase: anon read of **`places` where `status = 'published'`** with start/end map coords. Stubs always available as fallback.
 - Does **not** query `place_safety` / admin ownership / DA notes
-- `noindex` + prototype banner; EN-only for now (AR/RTL later)
+- `noindex` + prototype banner
 
 ## Run locally
 

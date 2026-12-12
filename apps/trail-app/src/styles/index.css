@@ -111,30 +111,170 @@ h3 {
   z-index: 30;
 }
 
-.brand {
+.brand-mark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.45rem;
-  font-family: Syne, Cairo, sans-serif;
-  font-weight: 800;
-  font-size: 1.25rem;
-  letter-spacing: -0.04em;
-  color: var(--navy);
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
 }
 
-.brand em {
-  font-style: normal;
-  color: var(--turquoise);
+.brand-logo {
+  display: block;
+  height: auto;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.brand-logo--nav {
+  height: clamp(2.75rem, 7vw, 3.4rem);
+  width: auto;
+}
+
+.brand-logo--hero {
+  height: clamp(5.5rem, 22vw, 9rem);
+  width: auto;
+  margin-inline: auto;
+  filter: drop-shadow(0 12px 28px rgba(38, 70, 83, 0.12));
+  animation: brand-rise 0.9s ease both;
+}
+
+.brand-trail {
+  font-family: Syne, Cairo, sans-serif;
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  color: var(--turquoise);
+}
+
+[dir='rtl'] .brand-trail {
+  letter-spacing: 0.04em;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .header-meta {
   font-size: 0.82rem;
   color: var(--stone);
   font-weight: 500;
+}
+
+.lang-toggle {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--navy) 18%, transparent);
+  background: var(--grey);
+  color: var(--navy);
+  border-radius: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.35rem 0.75rem;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.lang-toggle:hover,
+.lang-toggle:focus-visible {
+  border-color: var(--turquoise);
+  background: color-mix(in srgb, var(--sky) 35%, white);
+}
+
+.brand-hero {
+  display: grid;
+  justify-items: center;
+  gap: 0.65rem;
+  padding: 1.35rem clamp(1rem, 4vw, 1.75rem) 0.35rem;
+  text-align: center;
+  background:
+    radial-gradient(ellipse 70% 80% at 50% 0%, rgba(168, 218, 220, 0.45), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--sky) 22%, white), transparent);
+}
+
+.brand-motto {
+  margin: 0;
+  font-family: Syne, Cairo, sans-serif;
+  font-size: clamp(1.15rem, 3.4vw, 1.65rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+  max-width: 22ch;
+  animation: brand-rise 0.9s ease both 0.08s;
+}
+
+[dir='rtl'] .brand-motto {
+  letter-spacing: 0;
+  max-width: 26ch;
+  font-family: Cairo, Syne, sans-serif;
+}
+
+@keyframes brand-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.catalog-page .page-hero {
+  margin-top: 0.75rem;
+}
+
+.trail-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.25rem;
+  margin: 0 0 1.35rem;
+}
+
+.trail-filters label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--stone);
+}
+
+.trail-filters select {
+  min-height: 2.5rem;
+  min-width: 9rem;
+  border: 1px solid color-mix(in srgb, var(--navy) 14%, transparent);
+  border-radius: 0.55rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--grey);
+  color: var(--navy);
+}
+
+.trail-empty {
+  margin: 0.5rem 0 1.5rem;
+  padding: 1.1rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--grey);
+  color: var(--stone);
+  font-weight: 550;
+}
+
+.hud-chip--btn {
+  cursor: pointer;
+  font: inherit;
+  appearance: none;
+  background: var(--navy);
+  color: var(--white);
+  border-color: var(--navy);
+}
+
+.hud-chip--btn strong,
+.hud-chip--btn {
+  color: var(--white);
 }
 
 .main {
@@ -648,7 +788,21 @@ h3 {
 @media (prefers-reduced-motion: reduce) {
   .trail-card,
   .btn,
-  .progress-bar > span {
+  .progress-bar > span,
+  .brand-logo--hero,
+  .brand-motto {
     transition: none;
+    animation: none !important;
   }
+}
+
+html[lang='ar'] body {
+  font-family: Cairo, Figtree, sans-serif;
+}
+
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3 {
+  font-family: Cairo, Syne, sans-serif;
+  letter-spacing: 0;
 }

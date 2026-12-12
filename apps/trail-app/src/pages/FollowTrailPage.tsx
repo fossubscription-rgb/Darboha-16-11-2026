@@ -2,7 +2,15 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
 import { TrailFollowMap } from '../components/TrailFollowMap'
-import { getStubTrailBySlug, type FollowTrail, type LatLng } from '../data/trails'
+import {
+  getStubTrailBySlug,
+  localizedTrailName,
+  localizedTrailRegion,
+  localizedWaypointLabel,
+  localizedWaypointNote,
+  type FollowTrail,
+  type LatLng,
+} from '../data/trails'
 import {
   bearingDegrees,
   compassLabel,
@@ -13,9 +21,11 @@ import {
   positionAlongPath,
 } from '../lib/geo'
 import { fetchLiveFollowTrailBySlug } from '../lib/publishedPlaces'
+import { useLocale } from '../i18n/LocaleContext'
 
 export function FollowTrailPage() {
   const { slug = '' } = useParams()
+  const { t, lang } = useLocale()
   const [trail, setTrail] = useState<FollowTrail | null | undefined>(undefined)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -75,7 +85,7 @@ export function FollowTrailPage() {
   useEffect(() => {
     if (!gpsMode || !trail) return
     if (!navigator.geolocation) {
-      setGpsError('Geolocation not available in this browser.')
+      setGpsError(t.follow.gpsUnavailable)
       setGpsMode(false)
       return
     }
@@ -85,13 +95,13 @@ export function FollowTrailPage() {
         setGpsPos({ lat: pos.coords.latitude, lng: pos.coords.longitude })
       },
       (err) => {
-        setGpsError(err.message || 'GPS permission denied')
+        setGpsError(err.message || t.follow.gpsUnavailable)
         setGpsMode(false)
       },
       { enableHighAccuracy: true, maximumAge: 4000, timeout: 12000 },
     )
     return () => navigator.geolocation.clearWatch(watch)
-  }, [gpsMode, trail])
+  }, [gpsMode, trail, t.follow.gpsUnavailable])
 
   const simPosition = useMemo(
     () => (trail ? positionAlongPath(trail.path, progress) : { lat: 0, lng: 0 }),
@@ -126,17 +136,15 @@ export function FollowTrailPage() {
   const offRouteM =
     gpsMode && gpsPos && trail
       ? Math.round(
-          Math.min(
-            ...trail.path.map((p) => haversineKm(gpsPos, p) * 1000),
-          ),
+          Math.min(...trail.path.map((p) => haversineKm(gpsPos, p) * 1000)),
         )
       : null
 
   if (trail === undefined) {
     return (
-      <AppChrome meta="Loading">
+      <AppChrome meta={t.metaLoading}>
         <div className="page">
-          <p className="muted">Loading map…</p>
+          <p className="muted">{t.follow.loading}</p>
         </div>
       </AppChrome>
     )
@@ -144,36 +152,44 @@ export function FollowTrailPage() {
 
   if (!trail) {
     return (
-      <AppChrome meta="Missing trail">
+      <AppChrome meta={t.metaMissing}>
         <div className="page not-found">
-          <h1>Trail not found</h1>
-          <p>{loadError || 'No stub or published map trail for this slug.'}</p>
+          <h1>{t.follow.notFound}</h1>
+          <p>{loadError || t.follow.notFoundBody}</p>
           <Link className="btn btn-primary" to="/">
-            Back to trails
+            {t.detail.back}
           </Link>
         </div>
       </AppChrome>
     )
   }
 
+  const wpLabel = activeWaypoint
+    ? localizedWaypointLabel(activeWaypoint, lang)
+    : t.follow.onRoute
+  const wpNote = activeWaypoint
+    ? localizedWaypointNote(activeWaypoint, lang)
+    : t.follow.defaultNote
+
   return (
-    <AppChrome meta="Map follow mode">
+    <AppChrome meta={t.metaFollow}>
       <div className="follow-layout">
         <div className="follow-toolbar">
           <div>
-            <h1>{trail.name}</h1>
+            <h1>{localizedTrailName(trail, lang)}</h1>
             <p className="sub">
-              {trail.region} · {trail.lengthLabel} ·{' '}
-              {gpsMode ? 'device GPS' : 'simulated walk'}
-              {trail.source === 'live' ? ' · published' : ' · stub'}
+              {localizedTrailRegion(trail, lang)} · {trail.lengthLabel} ·{' '}
+              {gpsMode ? t.follow.deviceGps : t.follow.simulated}
+              {' · '}
+              {trail.source === 'live' ? t.follow.published : t.follow.stub}
             </p>
           </div>
           <div className="toolbar-actions">
             <Link className="btn btn-ghost" to={`/trail/${trail.slug}`}>
-              Details
+              {t.follow.details}
             </Link>
             <Link className="btn btn-ghost" to="/">
-              All
+              {t.follow.all}
             </Link>
           </div>
         </div>
@@ -186,21 +202,30 @@ export function FollowTrailPage() {
           remainingLabel={stats.remainingLabel}
           bearingLabel={stats.bearingLabel}
           followMe={followMe}
-          modeLabel={gpsMode ? 'GPS' : 'Sim'}
+          modeLabel={gpsMode ? t.map.gps : t.map.sim}
+          focusLabel={
+            activeWaypoint
+              ? localizedWaypointLabel(activeWaypoint, lang)
+              : undefined
+          }
+          labels={{
+            left: t.map.left,
+            bearing: t.map.bearing,
+            focus: t.map.focus,
+            recenter: t.map.recenter,
+          }}
+          onRecenter={() => setFollowMe(true)}
         />
 
         <section className="follow-panel" aria-label="Follow controls">
-          <h2>{activeWaypoint?.label ?? 'On route'}</h2>
-          <p>
-            {activeWaypoint?.note ??
-              'Walk the route on the map. Turquoise = covered; sky = remaining.'}
-          </p>
+          <h2>{wpLabel}</h2>
+          <p>{wpNote || t.follow.defaultNote}</p>
 
           {gpsError ? <p className="follow-warn">{gpsError}</p> : null}
           {offRouteM != null ? (
             <p className="follow-hint">
-              Nearest path point ≈ {offRouteM} m away
-              {offRouteM > 250 ? ' (you may be off the prototype line)' : ''}.
+              {t.follow.nearest(offRouteM)}
+              {offRouteM > 250 ? t.follow.nearestOff : ''}
             </p>
           ) : null}
 
@@ -216,7 +241,7 @@ export function FollowTrailPage() {
                     setFollowMe(false)
                   }}
                 >
-                  {wp.label}
+                  {localizedWaypointLabel(wp, lang)}
                 </button>
               </li>
             ))}
@@ -237,19 +262,19 @@ export function FollowTrailPage() {
               }}
             >
               {gpsMode
-                ? 'Sim paused (GPS on)'
+                ? t.follow.simPausedGps
                 : playing
-                  ? 'Pause walk'
+                  ? t.follow.pause
                   : progress >= 1
-                    ? 'Restart walk'
-                    : 'Simulate walk'}
+                    ? t.follow.restart
+                    : t.follow.simulate}
             </button>
             <button
               type="button"
               className={`btn ${followMe ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setFollowMe((v) => !v)}
             >
-              {followMe ? 'Follow me on' : 'Follow me off'}
+              {followMe ? t.follow.followMeOn : t.follow.followMeOff}
             </button>
             <button
               type="button"
@@ -259,7 +284,7 @@ export function FollowTrailPage() {
                 setGpsMode((v) => !v)
               }}
             >
-              {gpsMode ? 'Use simulate' : 'Try device GPS'}
+              {gpsMode ? t.follow.useSim : t.follow.tryGps}
             </button>
             {progress > 0 && !gpsMode ? (
               <button
@@ -270,7 +295,7 @@ export function FollowTrailPage() {
                   setPlaying(false)
                 }}
               >
-                Reset
+                {t.follow.reset}
               </button>
             ) : null}
             <div
@@ -285,8 +310,10 @@ export function FollowTrailPage() {
             </div>
           </div>
           <p className="follow-hint">
-            Covered {formatKm(stats.doneKm)} of ~{formatKm(stats.totalKm)}. Offline
-            trail packs come later.
+            {t.follow.covered(
+              formatKm(stats.doneKm),
+              formatKm(stats.totalKm),
+            )}
           </p>
         </section>
       </div>

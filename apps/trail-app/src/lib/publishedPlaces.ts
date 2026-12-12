@@ -1,5 +1,6 @@
 import {
   buildPathFromEnds,
+  monthsInSeasonRange,
   type FollowTrail,
   type TrailAmenity,
   type TrailPhoto,
@@ -18,6 +19,7 @@ const TRAIL_PLACE_SELECT = [
   'name_en',
   'name_ar',
   'summary_en',
+  'summary_ar',
   'region',
   'difficulty',
   'season_from',
@@ -26,9 +28,11 @@ const TRAIL_PLACE_SELECT = [
   'duration_text',
   'photos',
   'start_place_en',
+  'start_place_ar',
   'start_place_lat',
   'start_place_lng',
   'end_place_en',
+  'end_place_ar',
   'end_place_lat',
   'end_place_lng',
   'nearby_amenities',
@@ -59,6 +63,7 @@ type PlaceRow = {
   name_en: string
   name_ar: string
   summary_en: string
+  summary_ar: string
   region: string
   difficulty: string
   season_from: number | null
@@ -67,16 +72,18 @@ type PlaceRow = {
   duration_text: string
   photos: PhotoRow[] | null
   start_place_en: string
+  start_place_ar: string
   start_place_lat: number | null
   start_place_lng: number | null
   end_place_en: string
+  end_place_ar: string
   end_place_lat: number | null
   end_place_lng: number | null
   nearby_amenities: AmenityRow[] | null
   updated_at: string
 }
 
-const MONTHS = [
+const MONTHS_EN = [
   'Jan',
   'Feb',
   'Mar',
@@ -91,11 +98,30 @@ const MONTHS = [
   'Dec',
 ]
 
-function seasonLabel(from: number | null, to: number | null): string {
-  if (!from && !to) return 'Season TBD'
-  if (from && to) return `${MONTHS[from - 1]}–${MONTHS[to - 1]}`
-  if (from) return `From ${MONTHS[from - 1]}`
-  return `Until ${MONTHS[(to as number) - 1]}`
+const MONTHS_AR = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+]
+
+function seasonLabel(
+  from: number | null,
+  to: number | null,
+  months: string[],
+): string {
+  if (!from && !to) return '—'
+  if (from && to) return `${months[from - 1]}–${months[to - 1]}`
+  if (from) return months[from - 1]
+  return months[(to as number) - 1]
 }
 
 function mapPhotos(raw: PhotoRow[] | null): TrailPhoto[] {
@@ -104,7 +130,8 @@ function mapPhotos(raw: PhotoRow[] | null): TrailPhoto[] {
     .filter((p) => typeof p?.url === 'string' && p.url.startsWith('http'))
     .map((p) => ({
       url: p.url!,
-      caption: p.captionEn || p.captionAr || undefined,
+      caption: p.captionEn || undefined,
+      captionAr: p.captionAr || undefined,
       isCover: Boolean(p.isCover),
     }))
 }
@@ -124,6 +151,7 @@ function mapAmenities(raw: AmenityRow[] | null): TrailAmenity[] {
       lat: a.lat as number,
       lng: a.lng as number,
       name: (a.nameEn || a.nameAr || a.kind || 'Stop').trim(),
+      nameAr: (a.nameAr || a.nameEn || a.kind || '').trim() || undefined,
       kind: a.kind || 'other',
       mapsUrl: a.mapsUrl || undefined,
     }))
@@ -132,6 +160,15 @@ function mapAmenities(raw: AmenityRow[] | null): TrailAmenity[] {
 function slugOrId(row: PlaceRow): string {
   const s = row.slug?.trim()
   return s || row.id
+}
+
+function difficultyKey(raw: string): string {
+  const v = raw.trim().toLowerCase()
+  if (v.includes('easy') || v.includes('سهل')) return 'easy'
+  if (v.includes('moderate') || v.includes('متوسط')) return 'moderate'
+  if (v.includes('hard') || v.includes('صعب')) return 'hard'
+  if (v.includes('expert') || v.includes('خبير')) return 'expert'
+  return v || 'varies'
 }
 
 /**
@@ -170,7 +207,10 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
     Number.isFinite(declared) && declared > 0 ? declared : measured || 1
 
   const startLabel = row.start_place_en?.trim() || 'Start'
+  const startLabelAr = row.start_place_ar?.trim() || startLabel
   const endLabel = row.end_place_en?.trim() || 'End'
+  const endLabelAr = row.end_place_ar?.trim() || endLabel
+  const difficulty = row.difficulty?.trim() || '—'
 
   const short = (s: string, n = 42) =>
     s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s
@@ -180,7 +220,9 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
       id: 'start',
       ...start,
       label: short(startLabel, 36),
+      labelAr: short(startLabelAr, 36),
       note: startLabel,
+      noteAr: startLabelAr,
       kind: 'start',
     },
     ...amenities.slice(0, 6).map((a) => ({
@@ -188,14 +230,18 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
       lat: a.lat,
       lng: a.lng,
       label: short(a.name, 28),
+      labelAr: short(a.nameAr || a.name, 28),
       note: `${a.kind} · ${a.name}`,
+      noteAr: `${a.kind} · ${a.nameAr || a.name}`,
       kind: 'amenity' as const,
     })),
     {
       id: 'end',
       ...end,
       label: short(endLabel, 36),
+      labelAr: short(endLabelAr, 36),
       note: endLabel,
+      noteAr: endLabelAr,
       kind: 'end',
     },
   ]
@@ -204,24 +250,35 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
     id: row.id,
     slug: slugOrId(row),
     name: row.name_en?.trim() || row.name_ar?.trim() || 'Published place',
+    nameAr: row.name_ar?.trim() || row.name_en?.trim() || 'مكان منشور',
     region: row.region?.trim() || 'Oman',
-    difficulty: row.difficulty?.trim() || '—',
+    regionAr: row.region?.trim() || 'عُمان',
+    difficulty,
+    difficultyKey: difficultyKey(difficulty),
     lengthKm,
     lengthLabel: row.distance_km?.trim()
       ? `${row.distance_km.trim()} km`
       : `${measured.toFixed(1)} km`,
     durationLabel: row.duration_text?.trim() || 'Time TBD',
-    season: seasonLabel(row.season_from, row.season_to),
+    durationLabelAr: row.duration_text?.trim() || 'الوقت لاحقاً',
+    season: seasonLabel(row.season_from, row.season_to, MONTHS_EN),
+    seasonAr: seasonLabel(row.season_from, row.season_to, MONTHS_AR),
+    seasonMonths: monthsInSeasonRange(row.season_from, row.season_to),
     blurb:
       row.summary_en?.trim() ||
       'Published place — follow start → pins → end on the map (prototype path).',
+    blurbAr:
+      row.summary_ar?.trim() ||
+      'مكان منشور — تابع البداية ← النقاط ← النهاية على الخريطة (مسار نموذجي).',
     source: 'live',
     path,
     waypoints,
     amenities,
     photos: mapPhotos(row.photos),
     startLabel,
+    startLabelAr,
     endLabel,
+    endLabelAr,
   }
 }
 
