@@ -57,6 +57,8 @@ export type AppCopy = {
     pause: string
     restart: string
     reset: string
+    faster: string
+    slower: string
     followMeOn: string
     followMeOff: string
     tryGps: string
@@ -144,6 +146,8 @@ export const copy: Record<Lang, AppCopy> = {
       pause: 'Pause walk',
       restart: 'Restart walk',
       reset: 'Reset',
+      faster: 'Faster',
+      slower: 'Slower',
       followMeOn: 'Follow me on',
       followMeOff: 'Follow me off',
       tryGps: 'Try device GPS',
@@ -251,6 +255,8 @@ export const copy: Record<Lang, AppCopy> = {
       pause: 'إيقاف مؤقت',
       restart: 'إعادة المشي',
       reset: 'إعادة ضبط',
+      faster: 'أسرع',
+      slower: 'أبطأ',
       followMeOn: 'تتبّعني مفعّل',
       followMeOff: 'تتبّعني متوقف',
       tryGps: 'جرّب GPS الجهاز',
