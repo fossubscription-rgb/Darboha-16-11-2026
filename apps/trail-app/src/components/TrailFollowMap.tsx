@@ -81,19 +81,28 @@ export function TrailFollowMap({
     }).addTo(map)
 
     const latlngs: L.LatLngExpression[] = trail.path.map((p) => [p.lat, p.lng])
+    // Navy underlay keeps dense courses readable on pale OSM water/tiles.
+    L.polyline(latlngs, {
+      color: '#264653',
+      weight: 8,
+      opacity: 0.28,
+      lineCap: 'round',
+      lineJoin: 'round',
+      interactive: false,
+    }).addTo(map)
     const route = L.polyline(latlngs, {
-      color: '#A8DADC',
-      weight: 6,
-      opacity: 0.85,
+      color: '#2A9D8F',
+      weight: 5,
+      opacity: 0.92,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map)
     routeRef.current = route
 
     const done = L.polyline([], {
-      color: '#2A9D8F',
+      color: '#E9C46A',
       weight: 5,
-      opacity: 0.95,
+      opacity: 0.98,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map)

@@ -40,6 +40,7 @@ export type AppCopy = {
     nearby: string
     mapPath: string
     note: string
+    noteDetailed: string
     follow: string
     all: string
     notFound: string
@@ -123,6 +124,8 @@ export const copy: Record<Lang, AppCopy> = {
       nearby: 'Nearby on the map',
       mapPath: 'Map path',
       note: 'Prototype path uses start → amenity pins → end (not a surveyed GPX). Offline packs come later. Safety fields stay in admin.',
+      noteDetailed:
+        'Dense course path loaded (swim / bike / run). Approximate public geometry for the map companion — not a surveyed race-day GPX. Safety fields stay in admin.',
       follow: 'Follow on map',
       all: 'All trails',
       notFound: 'Trail not found',
@@ -136,7 +139,7 @@ export const copy: Record<Lang, AppCopy> = {
       all: 'All',
       onRoute: 'On route',
       defaultNote:
-        'Walk the route on the map. Turquoise = covered; sky = remaining.',
+        'Walk the route on the map. Gold = covered; turquoise = remaining.',
       simulate: 'Simulate walk',
       pause: 'Pause walk',
       restart: 'Restart walk',
@@ -229,6 +232,8 @@ export const copy: Record<Lang, AppCopy> = {
       nearby: 'قريب على الخريطة',
       mapPath: 'مسار الخريطة',
       note: 'مسار النموذج: البداية ← نقاط المرافق ← النهاية (ليس GPX مسحياً). الحزم دون اتصال لاحقاً. حقول السلامة تبقى في لوحة الإدارة.',
+      noteDetailed:
+        'مسار كثيف محمّل (سباحة / دراجة / جري). هندسة تقريبية عامة لرفيق الخريطة — ليست GPX مسحياً ليوم السباق. حقول السلامة تبقى في لوحة الإدارة.',
       follow: 'متابعة على الخريطة',
       all: 'كل الدروب',
       notFound: 'الدرب غير موجود',
@@ -241,7 +246,7 @@ export const copy: Record<Lang, AppCopy> = {
       details: 'التفاصيل',
       all: 'الكل',
       onRoute: 'على المسار',
-      defaultNote: 'امشِ المسار على الخريطة. التركواز = مغطى؛ السماوي = المتبقي.',
+      defaultNote: 'امشِ المسار على الخريطة. الذهبي = مغطى؛ التركواز = المتبقي.',
       simulate: 'محاكاة المشي',
       pause: 'إيقاف مؤقت',
       restart: 'إعادة المشي',
