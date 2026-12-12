@@ -1,4 +1,8 @@
 import {
+  getPathAssetBySlug,
+  normalizeFollowPoints,
+} from '../data/pathAssets'
+import {
   buildPathFromEnds,
   monthsInSeasonRange,
   type FollowTrail,
@@ -12,6 +16,7 @@ import { isSupabaseConfigured, supabase } from './supabase'
 /**
  * Marketing-safe + map fields only.
  * Never select place_safety, created_by, ownership, or admin notes.
+ * follow_path / follow_path_meta are public geometry for published places.
  */
 const TRAIL_PLACE_SELECT = [
   'id',
@@ -36,6 +41,8 @@ const TRAIL_PLACE_SELECT = [
   'end_place_lat',
   'end_place_lng',
   'nearby_amenities',
+  'follow_path',
+  'follow_path_meta',
   'updated_at',
 ].join(', ')
 
@@ -80,6 +87,8 @@ type PlaceRow = {
   end_place_lat: number | null
   end_place_lng: number | null
   nearby_amenities: AmenityRow[] | null
+  follow_path: unknown
+  follow_path_meta: unknown
   updated_at: string
 }
 
@@ -171,9 +180,38 @@ function difficultyKey(raw: string): string {
   return v || 'varies'
 }
 
+function resolveFollowPath(
+  row: PlaceRow,
+): { path: FollowTrail['path']; pathKind: NonNullable<FollowTrail['pathKind']> } {
+  const fromDb = normalizeFollowPoints(row.follow_path)
+  if (fromDb) return { path: fromDb, pathKind: 'detailed' }
+
+  const asset = getPathAssetBySlug(slugOrId(row))
+  const fromAsset = asset ? normalizeFollowPoints(asset.points) : null
+  if (fromAsset) return { path: fromAsset, pathKind: 'detailed' }
+
+  const start = {
+    lat: row.start_place_lat as number,
+    lng: row.start_place_lng as number,
+  }
+  const end = {
+    lat: row.end_place_lat as number,
+    lng: row.end_place_lng as number,
+  }
+  const amenities = mapAmenities(row.nearby_amenities)
+  return {
+    path: buildPathFromEnds(
+      start,
+      end,
+      amenities.map((a) => ({ lat: a.lat, lng: a.lng })),
+    ),
+    pathKind: 'ends',
+  }
+}
+
 /**
  * Map a published place into a followable trail when start+end coords exist.
- * Path is a prototype polyline (start → amenity pins → end), not a surveyed GPX.
+ * Prefers dense follow_path (DB or slug asset); falls back to start → amenities → end.
  */
 export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
   const startLat = row.start_place_lat
@@ -196,11 +234,7 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
   const start = { lat: startLat, lng: startLng }
   const end = { lat: endLat, lng: endLng }
   const amenities = mapAmenities(row.nearby_amenities)
-  const path = buildPathFromEnds(
-    start,
-    end,
-    amenities.map((a) => ({ lat: a.lat, lng: a.lng })),
-  )
+  const { path, pathKind } = resolveFollowPath(row)
   const measured = pathLengthKm(path)
   const declared = Number.parseFloat(String(row.distance_km).replace(',', '.'))
   const lengthKm =
@@ -266,12 +300,13 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
     seasonMonths: monthsInSeasonRange(row.season_from, row.season_to),
     blurb:
       row.summary_en?.trim() ||
-      'Published place — follow start → pins → end on the map (prototype path).',
+      'Published place — follow the map path (prototype).',
     blurbAr:
       row.summary_ar?.trim() ||
-      'مكان منشور — تابع البداية ← النقاط ← النهاية على الخريطة (مسار نموذجي).',
+      'مكان منشور — تابع المسار على الخريطة (نموذج أولي).',
     source: 'live',
     path,
+    pathKind,
     waypoints,
     amenities,
     photos: mapPhotos(row.photos),

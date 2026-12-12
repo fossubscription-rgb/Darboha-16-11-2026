@@ -49,6 +49,8 @@ export type FollowTrail = {
   blurbAr: string
   source: 'stub' | 'live'
   path: LatLng[]
+  /** How the follow polyline was built. */
+  pathKind?: 'detailed' | 'ends'
   waypoints: TrailWaypoint[]
   amenities: TrailAmenity[]
   photos: TrailPhoto[]
@@ -95,6 +97,7 @@ export const STUB_TRAILS: FollowTrail[] = [
     blurbAr:
       'حلقة عيّنة للإرشاد الذاتي على الخريطة. اتبع المسار التركوازي — دون مرشد سياحي.',
     source: 'stub',
+    pathKind: 'detailed',
     path: [
       { lat: 23.12, lng: 57.52 },
       { lat: 23.128, lng: 57.528 },
@@ -179,6 +182,7 @@ export const STUB_TRAILS: FollowTrail[] = [
     blurbAr:
       'مسار عيّنة أقصر للتدرّب على المتابعة على الخريطة. الحذر من الحر ما زال قائماً.',
     source: 'stub',
+    pathKind: 'detailed',
     path: [
       { lat: 23.62, lng: 58.48 },
       { lat: 23.622, lng: 58.486 },

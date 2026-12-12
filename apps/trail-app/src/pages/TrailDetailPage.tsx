@@ -157,7 +157,9 @@ export function TrailDetailPage() {
           </section>
         ) : null}
 
-        <p className="detail-note">{t.detail.note}</p>
+        <p className="detail-note">
+          {trail.pathKind === 'detailed' ? t.detail.noteDetailed : t.detail.note}
+        </p>
 
         <div className="btn-row">
           <Link className="btn btn-primary" to={`/follow/${trail.slug}`}>

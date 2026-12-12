@@ -13,7 +13,8 @@ Self-guided trails **map companion** for the Darboha product.
   - `/trail/:slug` — trail detail (cover, start/end, amenities)
   - `/follow/:slug` — map follow (remaining distance, bearing, follow-me, simulate walk, optional device GPS)
 - Brand shell: official logo + locked motto (EN/AR); EN ↔ AR toggle with RTL
-- Optional Supabase: anon read of **`places` where `status = 'published'`** with start/end map coords. Stubs always available as fallback.
+- Optional Supabase: anon read of **`places` where `status = 'published'`** with start/end map coords and optional **`follow_path`** (dense Leaflet polyline). Falls back to start → amenities → end, then stubs.
+- First dense example: IRONMAN Oman Muscat (`experience-oman-ironman-oman-muscat`) — see `src/data/paths/` + `supabase/20261212_places_follow_path.sql`
 - Does **not** query `place_safety` / admin ownership / DA notes
 - `noindex` + prototype banner
 

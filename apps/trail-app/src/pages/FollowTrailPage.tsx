@@ -23,6 +23,14 @@ import {
 import { fetchLiveFollowTrailBySlug } from '../lib/publishedPlaces'
 import { useLocale } from '../i18n/LocaleContext'
 
+/** Default walk is slow; Faster is for quick demos of long courses. */
+const SIM_SPEED = {
+  slow: { intervalMs: 200, step: 0.0009 }, // ~3.5 min full route
+  fast: { intervalMs: 100, step: 0.012 }, // ~8 s full route
+} as const
+
+type SimSpeed = keyof typeof SIM_SPEED
+
 export function FollowTrailPage() {
   const { slug = '' } = useParams()
   const { t, lang } = useLocale()
@@ -31,6 +39,7 @@ export function FollowTrailPage() {
 
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [simSpeed, setSimSpeed] = useState<SimSpeed>('slow')
   const [waypointIndex, setWaypointIndex] = useState(0)
   const [followMe, setFollowMe] = useState(true)
   const [gpsMode, setGpsMode] = useState(false)
@@ -43,6 +52,7 @@ export function FollowTrailPage() {
     setLoadError(null)
     setProgress(0)
     setPlaying(false)
+    setSimSpeed('slow')
     setWaypointIndex(0)
     setGpsMode(false)
     setGpsPos(null)
@@ -72,15 +82,16 @@ export function FollowTrailPage() {
 
   useEffect(() => {
     if (!playing || !trail || gpsMode) return
+    const { intervalMs, step } = SIM_SPEED[simSpeed]
     const id = window.setInterval(() => {
       setProgress((p) => {
-        const next = Math.min(1, p + 0.008)
+        const next = Math.min(1, p + step)
         if (next >= 1) setPlaying(false)
         return next
       })
-    }, 120)
+    }, intervalMs)
     return () => window.clearInterval(id)
-  }, [playing, trail, gpsMode])
+  }, [playing, trail, gpsMode, simSpeed])
 
   useEffect(() => {
     if (!gpsMode || !trail) return
@@ -268,6 +279,17 @@ export function FollowTrailPage() {
                   : progress >= 1
                     ? t.follow.restart
                     : t.follow.simulate}
+            </button>
+            <button
+              type="button"
+              className={`btn ${simSpeed === 'fast' ? 'btn-primary' : 'btn-ghost'}`}
+              disabled={gpsMode}
+              aria-pressed={simSpeed === 'fast'}
+              onClick={() =>
+                setSimSpeed((s) => (s === 'slow' ? 'fast' : 'slow'))
+              }
+            >
+              {simSpeed === 'slow' ? t.follow.faster : t.follow.slower}
             </button>
             <button
               type="button"
