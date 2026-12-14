@@ -1106,9 +1106,18 @@ button:not(:disabled):active,
 
 /* Keep follow map inside the shell — don't let Leaflet expand the page. */
 .app-shell:has(.follow-layout) {
+  width: 100%;
+  max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
   overflow: hidden;
+}
+
+.app-shell:has(.follow-layout) .app-header,
+.app-shell:has(.follow-layout) .main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .app-shell:has(.follow-layout) .main {
@@ -1121,6 +1130,9 @@ button:not(:disabled):active,
   flex: 1;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   min-height: 0;
   height: 100%;
   max-height: 100%;
@@ -1129,17 +1141,30 @@ button:not(:disabled):active,
 
 .follow-toolbar {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem clamp(0.85rem, 3vw, 1.35rem);
   background: var(--white);
   border-bottom: 1px solid color-mix(in srgb, var(--navy) 10%, transparent);
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.follow-toolbar > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .follow-toolbar h1 {
   font-size: 1.05rem;
   letter-spacing: -0.02em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .follow-toolbar .sub {
@@ -1147,10 +1172,16 @@ button:not(:disabled):active,
   color: var(--stone);
   font-weight: 500;
   margin: 0.15rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .map-stage {
   position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
   min-height: 0;
   height: 100%;
   overflow: hidden;
@@ -1501,6 +1532,15 @@ button:not(:disabled):active,
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+.follow-toolbar .toolbar-actions .btn {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
 }
 
 .follow-hint {
@@ -1523,6 +1563,11 @@ button:not(:disabled):active,
 
   .follow-toolbar {
     flex-wrap: wrap;
+  }
+
+  .follow-toolbar .toolbar-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 
