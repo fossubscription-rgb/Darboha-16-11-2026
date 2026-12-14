@@ -97,6 +97,13 @@ export type Place = {
   daNotesEn: string
   daNotesAr: string
   daNotesUpdatedAt: string | null
+  /**
+   * CEO/Safety notes for the Safety role (bilingual, admin-only table).
+   * Separate from safety.notesEn/Ar which are public “extra notes”.
+   */
+  safetyRoleNotesEn: string
+  safetyRoleNotesAr: string
+  safetyRoleNotesUpdatedAt: string | null
   safety: {
     /** Dropdown codes — see SAFETY_DROPDOWNS. */
     hazards: string

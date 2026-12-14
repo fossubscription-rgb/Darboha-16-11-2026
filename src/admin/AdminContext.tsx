@@ -20,6 +20,7 @@ import {
   upsertPlaceApi,
   upsertPlaceDaNotesApi,
   upsertPlaceSafetyApi,
+  upsertPlaceSafetyNotesApi,
   type WaitlistRow,
 } from './api'
 import { readSession, writeSession } from './auth'
@@ -73,7 +74,21 @@ type Ctx = {
     placeId: string,
     notesEn: string,
     notesAr: string,
-    activity?: { action: string; summary: string },
+    opts?: {
+      silent?: boolean
+      /** When true (default), set place status to needs_changes after notes persist. */
+      setNeedsChanges?: boolean
+      activity?: { action: string; summary: string }
+    },
+  ) => Promise<void>
+  saveSafetyNotes: (
+    placeId: string,
+    notesEn: string,
+    notesAr: string,
+    opts?: {
+      silent?: boolean
+      activity?: { action: string; summary: string }
+    },
   ) => Promise<void>
   removePlace: (
     id: string,
@@ -230,14 +245,61 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       placeId: string,
       notesEn: string,
       notesAr: string,
-      activity?: { action: string; summary: string },
+      opts?: {
+        silent?: boolean
+        setNeedsChanges?: boolean
+        activity?: { action: string; summary: string }
+      },
     ) => {
       if (!session) throw new Error('Not signed in')
       await upsertPlaceDaNotesApi(placeId, notesEn, notesAr, session.memberId)
-      if (activity) {
-        await logActivityApi(activity.action, activity.summary)
+      const shouldSetNeedsChanges = opts?.setNeedsChanges !== false
+      if (shouldSetNeedsChanges) {
+        const current = store.places.find((p) => p.id === placeId)
+        if (current && current.status !== 'needs_changes') {
+          try {
+            await patchPlaceStatusApi(placeId, 'needs_changes')
+            if (!opts?.activity) {
+              await logActivityApi(
+                'place.da_notes_needs_changes',
+                `Notes for DAs updated — set ${current.nameEn || 'place'} to Needs changes`,
+              )
+            }
+          } catch {
+            // Notes already saved. CFO may be blocked from status on some
+            // statuses (trigger); CEO path should succeed. Soft-fail status.
+          }
+        }
       }
-      await refresh()
+      if (opts?.activity) {
+        await logActivityApi(opts.activity.action, opts.activity.summary)
+      }
+      await refresh({ silent: opts?.silent })
+    },
+    [refresh, session, store.places],
+  )
+
+  const saveSafetyNotes = useCallback(
+    async (
+      placeId: string,
+      notesEn: string,
+      notesAr: string,
+      opts?: {
+        silent?: boolean
+        activity?: { action: string; summary: string }
+      },
+    ) => {
+      if (!session) throw new Error('Not signed in')
+      await upsertPlaceSafetyNotesApi(
+        placeId,
+        notesEn,
+        notesAr,
+        session.memberId,
+      )
+      if (opts?.activity) {
+        await logActivityApi(opts.activity.action, opts.activity.summary)
+      }
+      await refresh({ silent: opts?.silent })
     },
     [refresh, session],
   )
@@ -332,6 +394,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       savePlace,
       setPlaceStatus,
       saveDaNotes,
+      saveSafetyNotes,
       removePlace,
       saveFinance,
       setFinanceStatusRemote,
@@ -352,6 +415,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       savePlace,
       setPlaceStatus,
       saveDaNotes,
+      saveSafetyNotes,
       removePlace,
       saveFinance,
       setFinanceStatusRemote,

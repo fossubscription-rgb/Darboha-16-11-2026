@@ -89,6 +89,7 @@ export function PlaceEditor({
     savePlace,
     setPlaceStatus,
     saveDaNotes,
+    saveSafetyNotes,
     removePlace,
     refresh,
   } = useAdmin()
@@ -103,6 +104,15 @@ export function PlaceEditor({
   const [notesUpdatedAt, setNotesUpdatedAt] = useState<string | null>(
     () => original?.daNotesUpdatedAt ?? null,
   )
+  const [safetyNotesEn, setSafetyNotesEn] = useState(
+    () => original?.safetyRoleNotesEn ?? '',
+  )
+  const [safetyNotesAr, setSafetyNotesAr] = useState(
+    () => original?.safetyRoleNotesAr ?? '',
+  )
+  const [safetyNotesUpdatedAt, setSafetyNotesUpdatedAt] = useState<
+    string | null
+  >(() => original?.safetyRoleNotesUpdatedAt ?? null)
   const [tab, setTab] = useState<'basics' | 'access' | 'photos' | 'safety'>(
     'basics',
   )
@@ -113,18 +123,51 @@ export function PlaceEditor({
   const [autosaveState, setAutosaveState] = useState<
     'idle' | 'pending' | 'saved' | 'error'
   >('idle')
+  const [notesAutosaveState, setNotesAutosaveState] = useState<
+    'idle' | 'pending' | 'saved' | 'error'
+  >('idle')
+  const [safetyNotesAutosaveState, setSafetyNotesAutosaveState] = useState<
+    'idle' | 'pending' | 'saved' | 'error'
+  >('idle')
   const skipAutosave = useRef(true)
+  const skipDaNotesAutosave = useRef(true)
+  const skipSafetyNotesAutosave = useRef(true)
   const placeRef = useRef(place)
   placeRef.current = place
+  const daNotesRef = useRef({ en: notesEn, ar: notesAr })
+  daNotesRef.current = { en: notesEn, ar: notesAr }
+  const safetyNotesRef = useRef({ en: safetyNotesEn, ar: safetyNotesAr })
+  safetyNotesRef.current = { en: safetyNotesEn, ar: safetyNotesAr }
+  const lastPersistedDaNotes = useRef({
+    en: original?.daNotesEn ?? '',
+    ar: original?.daNotesAr ?? '',
+  })
+  const lastPersistedSafetyNotes = useRef({
+    en: original?.safetyRoleNotesEn ?? '',
+    ar: original?.safetyRoleNotesAr ?? '',
+  })
 
   useEffect(() => {
     const next = store.places.find((p) => p.id === placeId)
     if (next) {
       skipAutosave.current = true
+      skipDaNotesAutosave.current = true
+      skipSafetyNotesAutosave.current = true
       setPlace(structuredClone(next))
       setNotesEn(next.daNotesEn ?? '')
       setNotesAr(next.daNotesAr ?? '')
       setNotesUpdatedAt(next.daNotesUpdatedAt ?? null)
+      lastPersistedDaNotes.current = {
+        en: next.daNotesEn ?? '',
+        ar: next.daNotesAr ?? '',
+      }
+      setSafetyNotesEn(next.safetyRoleNotesEn ?? '')
+      setSafetyNotesAr(next.safetyRoleNotesAr ?? '')
+      setSafetyNotesUpdatedAt(next.safetyRoleNotesUpdatedAt ?? null)
+      lastPersistedSafetyNotes.current = {
+        en: next.safetyRoleNotesEn ?? '',
+        ar: next.safetyRoleNotesAr ?? '',
+      }
     }
   }, [store.places, placeId])
 
@@ -181,6 +224,80 @@ export function PlaceEditor({
     return () => window.clearTimeout(timer)
   }, [place, mode, session, savePlace])
 
+  const canEditDaNotes =
+    !!session && (session.roleKey === 'ceo' || session.roleKey === 'cfo')
+  const canEditSafetyNotes =
+    !!session && (session.roleKey === 'ceo' || session.roleKey === 'safety')
+
+  // Notes for DAs — autosave like other place fields; sets Needs Changes.
+  useEffect(() => {
+    if (!session || !place || !canEditDaNotes) return
+    if (skipDaNotesAutosave.current) {
+      skipDaNotesAutosave.current = false
+      return
+    }
+    const persisted = lastPersistedDaNotes.current
+    if (notesEn === persisted.en && notesAr === persisted.ar) return
+    setNotesAutosaveState('pending')
+    const timer = window.setTimeout(() => {
+      const snap = daNotesRef.current
+      if (snap.en === persisted.en && snap.ar === persisted.ar) return
+      void saveDaNotes(place.id, snap.en, snap.ar, {
+        silent: true,
+        setNeedsChanges: true,
+        activity: {
+          action: 'place.da_notes',
+          summary: `Updated notes for DAs on ${place.nameEn || 'place'} (→ Needs changes)`,
+        },
+      })
+        .then(() => {
+          lastPersistedDaNotes.current = { en: snap.en, ar: snap.ar }
+          setNotesUpdatedAt(new Date().toISOString())
+          setNotesAutosaveState('saved')
+          skipAutosave.current = true
+        })
+        .catch(() => setNotesAutosaveState('error'))
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [notesEn, notesAr, canEditDaNotes, place, session, saveDaNotes])
+
+  // Notes for Safety — autosave; does NOT auto-set Needs Changes (see product note).
+  useEffect(() => {
+    if (!session || !place || !canEditSafetyNotes) return
+    if (skipSafetyNotesAutosave.current) {
+      skipSafetyNotesAutosave.current = false
+      return
+    }
+    const persisted = lastPersistedSafetyNotes.current
+    if (safetyNotesEn === persisted.en && safetyNotesAr === persisted.ar) return
+    setSafetyNotesAutosaveState('pending')
+    const timer = window.setTimeout(() => {
+      const snap = safetyNotesRef.current
+      if (snap.en === persisted.en && snap.ar === persisted.ar) return
+      void saveSafetyNotes(place.id, snap.en, snap.ar, {
+        silent: true,
+        activity: {
+          action: 'place.safety_notes',
+          summary: `Updated notes for Safety on ${place.nameEn || 'place'}`,
+        },
+      })
+        .then(() => {
+          lastPersistedSafetyNotes.current = { en: snap.en, ar: snap.ar }
+          setSafetyNotesUpdatedAt(new Date().toISOString())
+          setSafetyNotesAutosaveState('saved')
+        })
+        .catch(() => setSafetyNotesAutosaveState('error'))
+    }, 1200)
+    return () => window.clearTimeout(timer)
+  }, [
+    safetyNotesEn,
+    safetyNotesAr,
+    canEditSafetyNotes,
+    place,
+    session,
+    saveSafetyNotes,
+  ])
+
   if (!session || !place) {
     return (
       <div className="admin-panel">
@@ -199,9 +316,6 @@ export function PlaceEditor({
     mode === 'safety' ||
     mode === 'ceo' ||
     session.roleKey === 'cfo'
-  /** Notes for DAs — CEO and CFO only (not VP-as-notes; same role key writes as CFO). */
-  const canEditDaNotes =
-    session.roleKey === 'ceo' || session.roleKey === 'cfo'
   const isOwnPlace = place.createdBy === session.memberId
   const editingCoworkerPlace =
     mode === 'da' && isDataAnalystRole(session.roleKey) && !isOwnPlace
@@ -524,19 +638,27 @@ export function PlaceEditor({
     setMsg(null)
     try {
       await saveDaNotes(place.id, notesEn, notesAr, {
-        action: 'place.da_notes',
-        summary: `Updated notes for DAs on ${place.nameEn || 'place'}`,
+        silent: false,
+        setNeedsChanges: true,
+        activity: {
+          action: 'place.da_notes',
+          summary: `Updated notes for DAs on ${place.nameEn || 'place'} (→ Needs changes)`,
+        },
       })
       const stamped = new Date().toISOString()
       skipAutosave.current = true
+      skipDaNotesAutosave.current = true
+      lastPersistedDaNotes.current = { en: notesEn, ar: notesAr }
       setNotesUpdatedAt(stamped)
+      setNotesAutosaveState('saved')
       setPlace({
         ...place,
+        status: 'needs_changes',
         daNotesEn: notesEn,
         daNotesAr: notesAr,
         daNotesUpdatedAt: stamped,
       })
-      setMsg('Notes for DAs saved.')
+      setMsg('Notes for DAs saved — status set to Needs changes.')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : 'Notes save failed')
     } finally {
@@ -1016,10 +1138,34 @@ export function PlaceEditor({
           <span className="admin-muted" lang="ar" dir="rtl">
             ملاحظات للمحللين
           </span>
+          {canEditDaNotes && (
+            <span
+              className={`admin-autosave-icon admin-autosave-icon--${notesAutosaveState}`}
+              title={
+                notesAutosaveState === 'pending'
+                  ? 'Saving notes…'
+                  : notesAutosaveState === 'saved'
+                    ? 'Notes saved (Needs changes)'
+                    : notesAutosaveState === 'error'
+                      ? 'Notes save failed'
+                      : 'Notes autosave'
+              }
+              aria-label="Notes for DAs autosave"
+              style={{ marginInlineStart: '0.35rem' }}
+            >
+              {notesAutosaveState === 'pending'
+                ? '…'
+                : notesAutosaveState === 'saved'
+                  ? '✓'
+                  : notesAutosaveState === 'error'
+                    ? '!'
+                    : '·'}
+            </span>
+          )}
         </h3>
         <p className="admin-muted" style={{ margin: '0 0 0.75rem' }}>
           {canEditDaNotes
-            ? 'CEO and CFO only — bilingual notes DAs see on this place.'
+            ? 'CEO and CFO only — autosaves; saving updates status to Needs changes.'
             : 'Read-only guidance from CEO/CFO on this place.'}
         </p>
         <div className="admin-form-grid">
@@ -1530,6 +1676,67 @@ export function PlaceEditor({
               className="full"
               onChange={(v) => patchSafety({ notesAr: v })}
             />
+
+            <div className="full" style={{ marginTop: '0.75rem' }}>
+              <h3 style={{ margin: '0 0 0.35rem', fontSize: '1rem' }}>
+                Notes for Safety{' '}
+                <span className="admin-muted" lang="ar" dir="rtl">
+                  ملاحظات للسلامة
+                </span>
+                {canEditSafetyNotes && (
+                  <span
+                    className={`admin-autosave-icon admin-autosave-icon--${safetyNotesAutosaveState}`}
+                    title={
+                      safetyNotesAutosaveState === 'pending'
+                        ? 'Saving Safety notes…'
+                        : safetyNotesAutosaveState === 'saved'
+                          ? 'Safety notes saved'
+                          : safetyNotesAutosaveState === 'error'
+                            ? 'Safety notes save failed'
+                            : 'Safety notes autosave'
+                    }
+                    aria-label="Notes for Safety autosave"
+                    style={{ marginInlineStart: '0.35rem' }}
+                  >
+                    {safetyNotesAutosaveState === 'pending'
+                      ? '…'
+                      : safetyNotesAutosaveState === 'saved'
+                        ? '✓'
+                        : safetyNotesAutosaveState === 'error'
+                          ? '!'
+                          : '·'}
+                  </span>
+                )}
+              </h3>
+              <p className="admin-muted" style={{ margin: '0 0 0.75rem' }}>
+                {canEditSafetyNotes
+                  ? 'CEO and Safety only — autosaves. Does not change place status (use Needs changes / Mark Ready explicitly). Separate from public Extra notes above.'
+                  : 'Read-only notes for the Safety role (admin-only).'}
+              </p>
+              <div className="admin-form-grid">
+                <Field
+                  label="Notes for Safety (EN)"
+                  value={safetyNotesEn}
+                  disabled={!canEditSafetyNotes}
+                  textarea
+                  onChange={setSafetyNotesEn}
+                />
+                <Field
+                  label="ملاحظات للسلامة (AR)"
+                  value={safetyNotesAr}
+                  disabled={!canEditSafetyNotes}
+                  textarea
+                  dir="rtl"
+                  onChange={setSafetyNotesAr}
+                />
+              </div>
+              {safetyNotesUpdatedAt && (
+                <p className="admin-muted" style={{ margin: '0.55rem 0 0' }}>
+                  Last updated{' '}
+                  {new Date(safetyNotesUpdatedAt).toLocaleString()}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </div>
