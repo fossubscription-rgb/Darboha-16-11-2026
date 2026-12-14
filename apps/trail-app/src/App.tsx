@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppearancePage } from './pages/AppearancePage'
 import { ExplorePage } from './pages/ExplorePage'
 import { FollowTrailPage } from './pages/FollowTrailPage'
 import { HomePage } from './pages/HomePage'
@@ -13,6 +14,7 @@ export default function App() {
       <Route path="/explore" element={<ExplorePage />} />
       <Route path="/library" element={<LibraryPage />} />
       <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/settings/appearance" element={<AppearancePage />} />
       <Route path="/trail/:slug" element={<TrailDetailPage />} />
       <Route path="/follow/:slug" element={<FollowTrailPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

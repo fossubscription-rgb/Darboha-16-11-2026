@@ -13,7 +13,8 @@
   --teal-bright: #3cb4a5;
   --surface: var(--white);
   --surface-elevated: color-mix(in srgb, var(--white) 88%, transparent);
-  --nav-glass: color-mix(in srgb, #ffffff 55%, transparent);
+  --nav-glass-opacity: 55;
+  --nav-glass: color-mix(in srgb, #ffffff calc(var(--nav-glass-opacity) * 1%), transparent);
   --nav-border: color-mix(in srgb, #ffffff 70%, rgba(38, 70, 83, 0.2));
   --nav-shadow: 0 10px 40px rgba(38, 70, 83, 0.18);
 
@@ -39,7 +40,7 @@ html[data-theme='dark'] {
   --ink: #e8f1f3;
   --surface: #0f1c21;
   --surface-elevated: color-mix(in srgb, #1b3038 88%, transparent);
-  --nav-glass: color-mix(in srgb, #1b3038 55%, transparent);
+  --nav-glass: color-mix(in srgb, #1b3038 calc(var(--nav-glass-opacity) * 1%), transparent);
   --nav-border: color-mix(in srgb, #ffffff 14%, transparent);
   --nav-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
 }
@@ -1033,6 +1034,8 @@ button:not(:disabled),
 .bottom-nav-link,
 .settings-seg,
 .settings-toggle,
+.settings-link-row,
+.settings-back,
 .trail-row,
 .waypoint-list button,
 .hud-chip--btn,
@@ -1050,6 +1053,8 @@ button:not(:disabled):active,
 .bottom-nav-link:active,
 .settings-seg:active,
 .settings-toggle:active,
+.settings-link-row:active,
+.settings-back:active,
 .trail-row:active,
 .waypoint-list button:active,
 .hud-chip--btn:active,
@@ -1465,9 +1470,86 @@ button:not(:disabled):active,
   padding-bottom: 0.5rem;
 }
 
-.settings-page > h1 {
+.settings-page > h1,
+.settings-subhead h1 {
   font-size: clamp(1.45rem, 5vw, 1.85rem);
   margin-bottom: 1rem;
+}
+
+.settings-subhead {
+  margin-bottom: 0.35rem;
+}
+
+.settings-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.25rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--turquoise);
+}
+
+.settings-link-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  padding: 0.95rem 1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--navy) 10%, transparent);
+  background: var(--grey);
+  text-align: start;
+  cursor: pointer;
+}
+
+.settings-link-row strong {
+  display: block;
+  color: var(--navy);
+}
+
+.settings-link-chevron {
+  flex: none;
+  font-size: 1.45rem;
+  line-height: 1;
+  color: var(--stone);
+}
+
+.glass-opacity-field {
+  margin-top: 1rem;
+}
+
+.glass-opacity-field.is-disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.settings-field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.glass-opacity-value {
+  font-weight: 700;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.glass-opacity-slider {
+  width: 100%;
+  margin: 0.65rem 0 0.35rem;
+  accent-color: var(--turquoise);
+}
+
+.glass-opacity-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--stone);
+  font-weight: 600;
 }
 
 .settings-block {

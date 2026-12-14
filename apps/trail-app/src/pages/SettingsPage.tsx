@@ -1,12 +1,10 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
-import { useAppPrefs } from '../i18n/AppPrefsContext'
 import { useLocale } from '../i18n/LocaleContext'
 
 export function SettingsPage() {
   const { t, lang, setLang } = useLocale()
-  const { theme, glass, navLabels, setTheme, setGlass, setNavLabels } =
-    useAppPrefs()
   const [signedOutNote, setSignedOutNote] = useState<string | null>(null)
 
   return (
@@ -49,72 +47,22 @@ export function SettingsPage() {
           </div>
         </section>
 
-        <section
-          className="settings-block"
-          aria-labelledby="settings-appearance"
-        >
-          <h2 id="settings-appearance">{t.settings.appearance}</h2>
-          <p className="settings-hint">{t.settings.appearanceHint}</p>
-
-          <label className="settings-row">
+        <section className="settings-block" aria-labelledby="settings-appearance">
+          <h2 id="settings-appearance" className="visually-hidden">
+            {t.settings.appearance}
+          </h2>
+          <Link
+            className="settings-link-row"
+            to="/settings/appearance"
+          >
             <span>
-              <strong>{t.settings.navLabels}</strong>
-              <span className="settings-row-desc">{t.settings.navLabelsHint}</span>
+              <strong>{t.settings.appearance}</strong>
+              <span className="settings-row-desc">{t.settings.appearanceHint}</span>
             </span>
-            <button
-              type="button"
-              className={`settings-toggle${navLabels ? ' is-on' : ''}`}
-              role="switch"
-              aria-checked={navLabels}
-              onClick={() => setNavLabels(!navLabels)}
-            >
-              <span className="settings-toggle-knob" />
-            </button>
-          </label>
-
-          <div className="settings-field">
-            <p className="settings-field-label">{t.settings.theme}</p>
-            <div className="settings-segment" role="group">
-              <button
-                type="button"
-                className={`settings-seg${theme === 'light' ? ' is-active' : ''}`}
-                aria-pressed={theme === 'light'}
-                onClick={() => setTheme('light')}
-              >
-                {t.settings.themeLight}
-              </button>
-              <button
-                type="button"
-                className={`settings-seg${theme === 'dark' ? ' is-active' : ''}`}
-                aria-pressed={theme === 'dark'}
-                onClick={() => setTheme('dark')}
-              >
-                {t.settings.themeDark}
-              </button>
-            </div>
-          </div>
-
-          <div className="settings-field">
-            <p className="settings-field-label">{t.settings.glass}</p>
-            <div className="settings-segment" role="group">
-              <button
-                type="button"
-                className={`settings-seg${glass === 'liquid' ? ' is-active' : ''}`}
-                aria-pressed={glass === 'liquid'}
-                onClick={() => setGlass('liquid')}
-              >
-                {t.settings.glassLiquid}
-              </button>
-              <button
-                type="button"
-                className={`settings-seg${glass === 'solid' ? ' is-active' : ''}`}
-                aria-pressed={glass === 'solid'}
-                onClick={() => setGlass('solid')}
-              >
-                {t.settings.glassSolid}
-              </button>
-            </div>
-          </div>
+            <span className="settings-link-chevron" aria-hidden>
+              ›
+            </span>
+          </Link>
         </section>
 
         <section className="settings-block" aria-labelledby="settings-units">

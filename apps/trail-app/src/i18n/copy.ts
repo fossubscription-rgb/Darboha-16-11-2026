@@ -63,6 +63,7 @@ export type AppCopy = {
     accountStub: string
     appearance: string
     appearanceHint: string
+    back: string
     navLabels: string
     navLabelsHint: string
     theme: string
@@ -71,6 +72,10 @@ export type AppCopy = {
     glass: string
     glassLiquid: string
     glassSolid: string
+    glassOpacity: string
+    glassOpacityHint: string
+    glassMoreClear: string
+    glassMoreSolid: string
     units: string
     unitsStub: string
     privacy: string
@@ -214,7 +219,8 @@ export const copy: Record<Lang, AppCopy> = {
       accountStub: 'Guest · sign-in later (private prototype)',
       appearance: 'Appearance',
       appearanceHint:
-        'Navbar labels, light/dark, and liquid glass chrome (Instagram-style floating bar).',
+        'Navbar labels, light/dark, liquid glass, and transparency.',
+      back: '← Settings',
       navLabels: 'Navbar wording',
       navLabelsHint: 'Show Home / Explore / Library / Settings under icons',
       theme: 'Theme',
@@ -223,6 +229,11 @@ export const copy: Record<Lang, AppCopy> = {
       glass: 'Navbar finish',
       glassLiquid: 'Liquid glass',
       glassSolid: 'Solid',
+      glassOpacity: 'Glass transparency',
+      glassOpacityHint:
+        'How see-through the floating navbar is. Only applies in Liquid glass.',
+      glassMoreClear: 'Clearer',
+      glassMoreSolid: 'More solid',
       units: 'Units',
       unitsStub: 'Metric (km) — toggle later',
       privacy: 'Privacy & location',
@@ -396,8 +407,8 @@ export const copy: Record<Lang, AppCopy> = {
       account: 'الحساب',
       accountStub: 'ضيف · تسجيل الدخول لاحقاً (نموذج خاص)',
       appearance: 'المظهر',
-      appearanceHint:
-        'نصوص شريط التنقل، فاتح/داكن، وزجاج سائل عائم (بأسلوب إنستغرام).',
+      appearanceHint: 'نصوص الشريط، فاتح/داكن، الزجاج السائل، والشفافية.',
+      back: '→ الإعدادات',
       navLabels: 'كلمات الشريط',
       navLabelsHint: 'إظهار الرئيسية / استكشف / المكتبة / الإعدادات تحت الأيقونات',
       theme: 'السمة',
@@ -406,6 +417,10 @@ export const copy: Record<Lang, AppCopy> = {
       glass: 'مظهر الشريط',
       glassLiquid: 'زجاج سائل',
       glassSolid: 'صلب',
+      glassOpacity: 'شفافية الزجاج',
+      glassOpacityHint: 'مدى شفافية شريط التنقل العائم. يعمل مع الزجاج السائل فقط.',
+      glassMoreClear: 'أوضح',
+      glassMoreSolid: 'أكثر صلابة',
       units: 'الوحدات',
       unitsStub: 'متري (كم) — التبديل لاحقاً',
       privacy: 'الخصوصية والموقع',
