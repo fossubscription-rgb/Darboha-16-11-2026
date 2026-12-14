@@ -1,12 +1,12 @@
 import { NavLink } from 'react-router-dom'
 import { useLocale } from '../i18n/LocaleContext'
 
-/** Settings is bottom-left per locked IA; then Home · Explore · Library. */
+/** Locked IA: Home · Explore · Library · Settings (Settings rightmost). */
 const TABS = [
-  { to: '/settings', end: false, key: 'settings' as const },
   { to: '/', end: true, key: 'home' as const },
   { to: '/explore', end: false, key: 'explore' as const },
   { to: '/library', end: false, key: 'library' as const },
+  { to: '/settings', end: false, key: 'settings' as const },
 ]
 
 export function BottomNav() {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
 import {
@@ -119,6 +119,13 @@ export function HomePage() {
     [trails, coords],
   )
 
+  const featuredRailRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const rail = featuredRailRef.current
+    if (!rail) return
+    rail.scrollLeft = 0
+  }, [featured.trails])
+
   const filtered = useMemo(
     () => filterTrails(trails, filters),
     [trails, filters],
@@ -180,7 +187,7 @@ export function HomePage() {
               {t.home.emptyFeatured}
             </p>
           ) : (
-            <div className="featured-rail" role="list">
+            <div className="featured-rail" role="list" ref={featuredRailRef}>
               {featured.trails.map((trail) => (
                 <div key={trail.id} role="listitem">
                   <FeaturedCard trail={trail} />
