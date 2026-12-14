@@ -1016,7 +1016,7 @@ h3 {
   font-weight: 650;
   cursor: pointer;
   transition:
-    transform 0.15s ease,
+    transform 0.12s ease,
     background 0.15s ease,
     border-color 0.15s ease;
 }
@@ -1024,6 +1024,51 @@ h3 {
 .btn:hover,
 .btn:focus-visible {
   transform: translateY(-1px);
+}
+
+/* Slight press shrink on tappables — not Best Now hero. */
+button:not(:disabled),
+.btn,
+.chip,
+.bottom-nav-link,
+.settings-seg,
+.settings-toggle,
+.trail-row,
+.waypoint-list button,
+.hud-chip--btn,
+.lang-toggle {
+  transition:
+    transform 0.12s ease,
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+button:not(:disabled):active,
+.btn:active,
+.chip:active,
+.bottom-nav-link:active,
+.settings-seg:active,
+.settings-toggle:active,
+.trail-row:active,
+.waypoint-list button:active,
+.hud-chip--btn:active,
+.lang-toggle:active {
+  transform: scale(0.96);
+}
+
+.btn:hover:active,
+.btn:focus-visible:active {
+  transform: scale(0.96);
+}
+
+.best-now-slide,
+.best-now-slide:active,
+.best-now-title a,
+.best-now-title a:active,
+.best-now-dot,
+.best-now-dot:active {
+  transform: none;
 }
 
 .btn-primary {
@@ -1650,12 +1695,27 @@ html[data-theme='dark'] .settings-seg.is-active {
   .best-now-slide,
   .btn,
   .chip,
+  .bottom-nav-link,
+  .settings-seg,
   .progress-bar > span,
   .brand-logo--hero,
   .brand-motto,
   .settings-toggle-knob {
     transition: none;
     animation: none !important;
+  }
+
+  button:not(:disabled):active,
+  .btn:active,
+  .chip:active,
+  .bottom-nav-link:active,
+  .settings-seg:active,
+  .settings-toggle:active,
+  .trail-row:active,
+  .waypoint-list button:active,
+  .hud-chip--btn:active,
+  .lang-toggle:active {
+    transform: none;
   }
 }
 
