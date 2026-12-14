@@ -56,11 +56,32 @@ export type AppCopy = {
   }
   settings: {
     lede: string
+    profile: string
+    profileName: string
     language: string
     account: string
     accountStub: string
+    appearance: string
+    appearanceHint: string
+    navLabels: string
+    navLabelsHint: string
+    theme: string
+    themeLight: string
+    themeDark: string
+    glass: string
+    glassLiquid: string
+    glassSolid: string
     units: string
     unitsStub: string
+    privacy: string
+    privacyStub: string
+    about: string
+    appName: string
+    version: string
+    buildNote: string
+    buildNoteValue: string
+    signOut: string
+    signOutStub: string
   }
   tripType: Record<'hike' | 'wadi' | 'coast', string>
   catalog: {
@@ -185,12 +206,35 @@ export const copy: Record<Lang, AppCopy> = {
       backHome: 'Back to Home',
     },
     settings: {
-      lede: 'App preferences stub. Language works now; account & units come later.',
+      lede: 'Profile, appearance, and app preferences.',
+      profile: 'Profile',
+      profileName: 'Trail companion',
       language: 'Language',
       account: 'Account',
-      accountStub: 'Sign-in later (private prototype)',
+      accountStub: 'Guest · sign-in later (private prototype)',
+      appearance: 'Appearance',
+      appearanceHint:
+        'Navbar labels, light/dark, and liquid glass chrome (Instagram-style floating bar).',
+      navLabels: 'Navbar wording',
+      navLabelsHint: 'Show Home / Explore / Library / Settings under icons',
+      theme: 'Theme',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      glass: 'Navbar finish',
+      glassLiquid: 'Liquid glass',
+      glassSolid: 'Solid',
       units: 'Units',
       unitsStub: 'Metric (km) — toggle later',
+      privacy: 'Privacy & location',
+      privacyStub:
+        'Nearby uses device GPS only in this browser session. No account sync yet.',
+      about: 'App info',
+      appName: 'App',
+      version: 'Version',
+      buildNote: 'Note',
+      buildNoteValue: 'Private prototype — not marketing tip-deploy',
+      signOut: 'Sign out',
+      signOutStub: 'No signed-in session yet — guest mode stays on.',
     },
     tripType: {
       hike: 'Hike',
@@ -345,12 +389,35 @@ export const copy: Record<Lang, AppCopy> = {
       backHome: 'العودة للرئيسية',
     },
     settings: {
-      lede: 'إعدادات مؤقتة. اللغة تعمل الآن؛ الحساب والوحدات لاحقاً.',
+      lede: 'الملف الشخصي والمظهر وتفضيلات التطبيق.',
+      profile: 'الملف الشخصي',
+      profileName: 'رفيق الدرب',
       language: 'اللغة',
       account: 'الحساب',
-      accountStub: 'تسجيل الدخول لاحقاً (نموذج خاص)',
+      accountStub: 'ضيف · تسجيل الدخول لاحقاً (نموذج خاص)',
+      appearance: 'المظهر',
+      appearanceHint:
+        'نصوص شريط التنقل، فاتح/داكن، وزجاج سائل عائم (بأسلوب إنستغرام).',
+      navLabels: 'كلمات الشريط',
+      navLabelsHint: 'إظهار الرئيسية / استكشف / المكتبة / الإعدادات تحت الأيقونات',
+      theme: 'السمة',
+      themeLight: 'فاتح',
+      themeDark: 'داكن',
+      glass: 'مظهر الشريط',
+      glassLiquid: 'زجاج سائل',
+      glassSolid: 'صلب',
       units: 'الوحدات',
       unitsStub: 'متري (كم) — التبديل لاحقاً',
+      privacy: 'الخصوصية والموقع',
+      privacyStub:
+        'القريب يستخدم GPS الجهاز في هذه الجلسة فقط. لا مزامنة حساب بعد.',
+      about: 'معلومات التطبيق',
+      appName: 'التطبيق',
+      version: 'الإصدار',
+      buildNote: 'ملاحظة',
+      buildNoteValue: 'نموذج خاص — ليس نشراً تسويقياً',
+      signOut: 'تسجيل الخروج',
+      signOutStub: 'لا جلسة مسجّلة بعد — يبقى وضع الضيف.',
     },
     tripType: {
       hike: 'مشي',
