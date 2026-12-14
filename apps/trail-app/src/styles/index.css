@@ -1129,6 +1129,7 @@ button:not(:disabled):active,
 .follow-layout {
   flex: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   min-width: 0;
   width: 100%;
@@ -1137,6 +1138,11 @@ button:not(:disabled):active,
   height: 100%;
   max-height: 100%;
   overflow: hidden;
+}
+
+.follow-layout > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .follow-toolbar {
@@ -1247,8 +1253,11 @@ button:not(:disabled):active,
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
+  width: calc(100% - 1.5rem);
   max-width: calc(100% - 1.5rem);
+  box-sizing: border-box;
   pointer-events: none;
+  overflow: hidden;
 }
 
 .map-hud > * {
