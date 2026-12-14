@@ -1165,6 +1165,49 @@ button:not(:disabled):active,
   z-index: 1;
 }
 
+/* Walker “you are here” — large enough to spot while moving. */
+.you-marker {
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.you-marker-dot {
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #2a9d8f;
+  border: 3px solid #fff;
+  box-shadow:
+    0 0 0 2px #264653,
+    0 4px 14px rgba(38, 70, 83, 0.45);
+}
+
+.you-marker-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, #2a9d8f 35%, transparent);
+  animation: you-pulse 1.6s ease-out infinite;
+}
+
+@keyframes you-pulse {
+  0% {
+    transform: scale(0.55);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .you-marker-pulse {
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
 .map-hud {
   position: absolute;
   inset-inline: 0.75rem;
