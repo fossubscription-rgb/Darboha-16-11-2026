@@ -157,15 +157,26 @@ export function TrailFollowMap({
 
     const fit = () => {
       map.invalidateSize()
-      map.fitBounds(route.getBounds().pad(0.22))
+      map.fitBounds(route.getBounds().pad(0.18), { animate: false })
     }
     fit()
     const raf = window.requestAnimationFrame(fit)
     const t = window.setTimeout(fit, 120)
+    const t2 = window.setTimeout(fit, 400)
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' && mapEl.current
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false })
+          })
+        : null
+    if (ro && mapEl.current) ro.observe(mapEl.current)
 
     return () => {
       window.cancelAnimationFrame(raf)
       window.clearTimeout(t)
+      window.clearTimeout(t2)
+      ro?.disconnect()
       map.remove()
       mapRef.current = null
       youRef.current = null

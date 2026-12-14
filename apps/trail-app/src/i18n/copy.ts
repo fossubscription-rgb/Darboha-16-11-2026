@@ -182,7 +182,7 @@ export const copy: Record<Lang, AppCopy> = {
     },
     home: {
       searchLabel: 'Search trails',
-      searchPlaceholder: 'Search trails…',
+      searchPlaceholder: 'Search trails (typos OK)…',
       featuredNearby: 'Nearby now',
       featuredSeasonal: 'Best now',
       featuredNearbyHint: 'Closest published + sample trails from your location.',
@@ -200,7 +200,7 @@ export const copy: Record<Lang, AppCopy> = {
       listCount: (n) => `${n} ${n === 1 ? 'trail' : 'trails'}`,
     },
     explore: {
-      lede: 'Browse and filter every trail. Open one for detail, then follow on the map.',
+      lede: 'Browse and filter every trail. Search forgives typos and nearby keywords. Open one for detail, then follow on the map.',
     },
     library: {
       lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
@@ -371,7 +371,7 @@ export const copy: Record<Lang, AppCopy> = {
     },
     home: {
       searchLabel: 'بحث في الدروب',
-      searchPlaceholder: 'ابحث عن درب…',
+      searchPlaceholder: 'ابحث عن درب (الأخطاء الإملائية مقبولة)…',
       featuredNearby: 'قريب الآن',
       featuredSeasonal: 'الأفضل الآن',
       featuredNearbyHint: 'أقرب الدروب المنشورة والعيّنات من موقعك.',
@@ -389,7 +389,7 @@ export const copy: Record<Lang, AppCopy> = {
       listCount: (n) => `${n} ${n === 1 ? 'درب' : 'دروب'}`,
     },
     explore: {
-      lede: 'تصفّح وصفِّ كل الدروب. افتح للتفاصيل ثم تابع على الخريطة.',
+      lede: 'تصفّح وصفِّ كل الدروب. البحث يتسامح مع الأخطاء الإملائية والكلمات القريبة. افتح للتفاصيل ثم تابع على الخريطة.',
     },
     library: {
       lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',

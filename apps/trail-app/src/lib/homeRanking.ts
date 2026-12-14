@@ -1,4 +1,5 @@
 import type { FollowTrail, LatLng, TripType } from '../data/trails'
+import { fuzzyIncludes, fuzzyScore } from './fuzzySearch'
 import { haversineKm } from './geo'
 
 export type { TripType }
@@ -95,10 +96,10 @@ export function filterTrails(
   trails: FollowTrail[],
   filters: HomeFilters,
 ): FollowTrail[] {
-  const q = filters.query.trim().toLowerCase()
+  const q = filters.query.trim()
   const month = new Date().getMonth() + 1
 
-  return trails.map(withTripType).filter((trail) => {
+  const matched = trails.map(withTripType).filter((trail) => {
     if (filters.difficulty !== 'all') {
       const key = trail.difficultyKey?.toLowerCase() || ''
       if (key !== filters.difficulty) return false
@@ -129,15 +130,31 @@ export function filterTrails(
         trail.blurb,
         trail.blurbAr,
         trail.difficulty,
+        trail.difficultyKey,
         trail.tripType || '',
-      ]
-        .join(' ')
-        .toLowerCase()
-      if (!hay.includes(q)) return false
+        trail.slug,
+        trail.season,
+        trail.seasonAr || '',
+      ].join(' ')
+      if (!fuzzyIncludes(hay, q)) return false
     }
 
     return true
   })
+
+  if (!q) return matched
+
+  return [...matched].sort(
+    (a, b) =>
+      fuzzyScore(
+        [a.name, a.nameAr, a.region, a.slug, a.tripType || ''].join(' '),
+        q,
+      ) -
+      fuzzyScore(
+        [b.name, b.nameAr, b.region, b.slug, b.tripType || ''].join(' '),
+        q,
+      ),
+  )
 }
 
 export function coverUrl(trail: FollowTrail): string | null {
