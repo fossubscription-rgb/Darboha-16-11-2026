@@ -153,7 +153,7 @@ export function FollowTrailPage() {
 
   if (trail === undefined) {
     return (
-      <AppChrome meta={t.metaLoading}>
+      <AppChrome meta={t.metaLoading} hideBottomNav>
         <div className="page">
           <p className="muted">{t.follow.loading}</p>
         </div>
@@ -163,7 +163,7 @@ export function FollowTrailPage() {
 
   if (!trail) {
     return (
-      <AppChrome meta={t.metaMissing}>
+      <AppChrome meta={t.metaMissing} hideBottomNav>
         <div className="page not-found">
           <h1>{t.follow.notFound}</h1>
           <p>{loadError || t.follow.notFoundBody}</p>
@@ -183,7 +183,7 @@ export function FollowTrailPage() {
     : t.follow.defaultNote
 
   return (
-    <AppChrome meta={t.metaFollow}>
+    <AppChrome meta={t.metaFollow} hideBottomNav>
       <div className="follow-layout">
         <div className="follow-toolbar">
           <div>

@@ -27,6 +27,8 @@ export type TrailPhoto = {
   isCover?: boolean
 }
 
+export type TripType = 'hike' | 'wadi' | 'coast'
+
 export type FollowTrail = {
   id: string
   slug: string
@@ -45,6 +47,8 @@ export type FollowTrail = {
   seasonAr?: string
   /** Months 1–12 for catalog season filter. Empty = always show for season filter. */
   seasonMonths: number[]
+  /** Trip category chip — hike / wadi / coast (inferred when missing). */
+  tripType?: TripType
   blurb: string
   blurbAr: string
   source: 'stub' | 'live'
@@ -92,6 +96,7 @@ export const STUB_TRAILS: FollowTrail[] = [
     season: 'Oct–Apr',
     seasonAr: 'أكتوبر–أبريل',
     seasonMonths: monthsInRange(10, 4),
+    tripType: 'wadi',
     blurb:
       'Self-guided sample loop for the map companion. Follow the turquoise route — no tour guide required.',
     blurbAr:
@@ -177,6 +182,7 @@ export const STUB_TRAILS: FollowTrail[] = [
     season: 'Year-round*',
     seasonAr: 'طوال العام*',
     seasonMonths: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    tripType: 'coast',
     blurb:
       'Shorter stub route to practice follow-along map mode. Heat caution still applies.',
     blurbAr:

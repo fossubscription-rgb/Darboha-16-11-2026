@@ -18,6 +18,51 @@ export type AppCopy = {
   metaFollow: string
   metaLoading: string
   metaMissing: string
+  nav: {
+    label: string
+    settings: string
+    home: string
+    explore: string
+    library: string
+  }
+  home: {
+    searchLabel: string
+    searchPlaceholder: string
+    featuredNearby: string
+    featuredSeasonal: string
+    featuredNearbyHint: string
+    featuredSeasonalHint: string
+    featuredGpsPending: string
+    emptyFeatured: string
+    categories: string
+    categoriesHint: string
+    seasonAll: string
+    seasonNow: string
+    seasonCool: string
+    tripTypeLabel: string
+    listTitle: string
+    listCount: (n: number) => string
+  }
+  explore: {
+    lede: string
+  }
+  library: {
+    lede: string
+    favorites: string
+    favoritesEmpty: string
+    done: string
+    doneEmpty: string
+    backHome: string
+  }
+  settings: {
+    lede: string
+    language: string
+    account: string
+    accountStub: string
+    units: string
+    unitsStub: string
+  }
+  tripType: Record<'hike' | 'wadi' | 'coast', string>
   catalog: {
     title: string
     lede: string
@@ -102,6 +147,56 @@ export const copy: Record<Lang, AppCopy> = {
     metaFollow: 'Map follow mode',
     metaLoading: 'Loading',
     metaMissing: 'Missing trail',
+    nav: {
+      label: 'Main',
+      settings: 'Settings',
+      home: 'Home',
+      explore: 'Explore',
+      library: 'Library',
+    },
+    home: {
+      searchLabel: 'Search trails',
+      searchPlaceholder: 'Search trails…',
+      featuredNearby: 'Nearby now',
+      featuredSeasonal: 'Best now',
+      featuredNearbyHint: 'Closest published + sample trails from your location.',
+      featuredSeasonalHint:
+        'Season / cooler-window picks while GPS is off — Nearby takes the top when location is on.',
+      featuredGpsPending: 'Getting location for Nearby… showing seasonal picks for now.',
+      emptyFeatured: 'No featured trails yet.',
+      categories: 'Filter',
+      categoriesHint: 'Difficulty, season, and trip type — chips, not a catalog maze.',
+      seasonAll: 'Any season',
+      seasonNow: 'In season',
+      seasonCool: 'Cool months',
+      tripTypeLabel: 'Trip type',
+      listTitle: 'Trails',
+      listCount: (n) => `${n} ${n === 1 ? 'trail' : 'trails'}`,
+    },
+    explore: {
+      lede: 'Browse and filter every trail. Open one for detail, then follow on the map.',
+    },
+    library: {
+      lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
+      favorites: 'Favorites',
+      favoritesEmpty: 'No favorites yet. Star trails from detail later.',
+      done: 'Trips done',
+      doneEmpty: 'Completed follows will land here.',
+      backHome: 'Back to Home',
+    },
+    settings: {
+      lede: 'App preferences stub. Language works now; account & units come later.',
+      language: 'Language',
+      account: 'Account',
+      accountStub: 'Sign-in later (private prototype)',
+      units: 'Units',
+      unitsStub: 'Metric (km) — toggle later',
+    },
+    tripType: {
+      hike: 'Hike',
+      wadi: 'Wadi',
+      coast: 'Coast',
+    },
     catalog: {
       title: 'Follow the path yourself',
       lede: 'Self-guided companion — open a trail, then follow on the map without a tour guide.',
@@ -212,6 +307,56 @@ export const copy: Record<Lang, AppCopy> = {
     metaFollow: 'متابعة على الخريطة',
     metaLoading: 'جارٍ التحميل',
     metaMissing: 'درب غير موجود',
+    nav: {
+      label: 'الرئيسي',
+      settings: 'الإعدادات',
+      home: 'الرئيسية',
+      explore: 'استكشف',
+      library: 'المكتبة',
+    },
+    home: {
+      searchLabel: 'بحث في الدروب',
+      searchPlaceholder: 'ابحث عن درب…',
+      featuredNearby: 'قريب الآن',
+      featuredSeasonal: 'الأفضل الآن',
+      featuredNearbyHint: 'أقرب الدروب المنشورة والعيّنات من موقعك.',
+      featuredSeasonalHint:
+        'اختيارات الموسم / الجو المعتدل بينما GPS متوقف — القريب يتصدّر عند تفعيل الموقع.',
+      featuredGpsPending: 'جارٍ جلب الموقع للقريب… نعرض اختيارات الموسم مؤقتاً.',
+      emptyFeatured: 'لا دروب مميزة بعد.',
+      categories: 'تصفية',
+      categoriesHint: 'الصعوبة والموسم ونوع الرحلة — شرائح، لا متاهة فهرس.',
+      seasonAll: 'أي موسم',
+      seasonNow: 'في الموسم',
+      seasonCool: 'أشهر باردة',
+      tripTypeLabel: 'نوع الرحلة',
+      listTitle: 'الدروب',
+      listCount: (n) => `${n} ${n === 1 ? 'درب' : 'دروب'}`,
+    },
+    explore: {
+      lede: 'تصفّح وصفِّ كل الدروب. افتح للتفاصيل ثم تابع على الخريطة.',
+    },
+    library: {
+      lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',
+      favorites: 'المفضّلات',
+      favoritesEmpty: 'لا مفضّلات بعد. نجّم الدروب من التفاصيل لاحقاً.',
+      done: 'رحلات مكتملة',
+      doneEmpty: 'المتابعات المكتملة ستظهر هنا.',
+      backHome: 'العودة للرئيسية',
+    },
+    settings: {
+      lede: 'إعدادات مؤقتة. اللغة تعمل الآن؛ الحساب والوحدات لاحقاً.',
+      language: 'اللغة',
+      account: 'الحساب',
+      accountStub: 'تسجيل الدخول لاحقاً (نموذج خاص)',
+      units: 'الوحدات',
+      unitsStub: 'متري (كم) — التبديل لاحقاً',
+    },
+    tripType: {
+      hike: 'مشي',
+      wadi: 'وادي',
+      coast: 'ساحل',
+    },
     catalog: {
       title: 'اتبع الدرب بنفسك',
       lede: 'رفيق إرشاد ذاتي — افتح درباً ثم تابع على الخريطة دون مرشد سياحي.',
