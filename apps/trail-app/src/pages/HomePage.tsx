@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
 import { FeaturedCarousel } from '../components/FeaturedCarousel'
+import { TrailFilters } from '../components/TrailFilters'
 import {
   localizedTrailName,
   localizedTrailRegion,
@@ -17,11 +18,7 @@ import {
   inferTripType,
   rankFeatured,
   type HomeFilters,
-  type TripType,
 } from '../lib/homeRanking'
-
-const DIFFICULTY_KEYS = ['easy', 'moderate', 'hard', 'expert'] as const
-const TRIP_KEYS: TripType[] = ['hike', 'wadi', 'coast']
 
 function TrailRow({
   trail,
@@ -77,6 +74,7 @@ export function HomePage() {
   const [difficulty, setDifficulty] = useState('all')
   const [season, setSeason] = useState<HomeFilters['season']>('all')
   const [tripType, setTripType] = useState<HomeFilters['tripType']>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const filters: HomeFilters = useMemo(
     () => ({ difficulty, season, tripType, query: '' }),
@@ -102,17 +100,6 @@ export function HomePage() {
         ? t.home.featuredGpsPending
         : t.home.featuredSeasonalHint
 
-  const chip = (active: boolean, label: string, onClick: () => void) => (
-    <button
-      type="button"
-      className={`chip${active ? ' is-active' : ''}`}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      {label}
-    </button>
-  )
-
   return (
     <AppChrome bare meta={t.metaCatalog}>
       <div className="home-page home-page--bare">
@@ -137,51 +124,22 @@ export function HomePage() {
             )}
           </div>
 
-          <section className="home-section" aria-labelledby="chips-heading">
-            <div className="section-head section-head--compact">
-              <h2 id="chips-heading">{t.home.categories}</h2>
-              <p>{t.home.categoriesHint}</p>
-            </div>
-
-            <div className="chip-groups">
-              <div className="chip-row" aria-label={t.catalog.filterDifficulty}>
-                {chip(difficulty === 'all', t.catalog.filterAll, () =>
-                  setDifficulty('all'),
-                )}
-                {DIFFICULTY_KEYS.map((key) =>
-                  chip(difficulty === key, t.difficulty[key], () =>
-                    setDifficulty(key),
-                  ),
-                )}
-              </div>
-              <div className="chip-row" aria-label={t.catalog.filterSeason}>
-                {chip(season === 'all', t.home.seasonAll, () =>
-                  setSeason('all'),
-                )}
-                {chip(season === 'now', t.home.seasonNow, () =>
-                  setSeason('now'),
-                )}
-                {chip(season === 'cool', t.home.seasonCool, () =>
-                  setSeason('cool'),
-                )}
-              </div>
-              <div className="chip-row" aria-label={t.home.tripTypeLabel}>
-                {chip(tripType === 'all', t.catalog.filterAll, () =>
-                  setTripType('all'),
-                )}
-                {TRIP_KEYS.map((key) =>
-                  chip(tripType === key, t.tripType[key], () =>
-                    setTripType(key),
-                  ),
-                )}
-              </div>
-            </div>
-          </section>
-
           <section className="home-section" aria-labelledby="list-heading">
-            <div className="section-head section-head--compact">
-              <h2 id="list-heading">{t.home.listTitle}</h2>
-              <p>{t.home.listCount(filtered.length)}</p>
+            <div className="section-head section-head--compact section-head--with-filter">
+              <div>
+                <h2 id="list-heading">{t.home.listTitle}</h2>
+                <p>{t.home.listCount(filtered.length)}</p>
+              </div>
+              <TrailFilters
+                difficulty={difficulty}
+                season={season}
+                tripType={tripType}
+                open={filtersOpen}
+                onOpenChange={setFiltersOpen}
+                onDifficulty={setDifficulty}
+                onSeason={setSeason}
+                onTripType={setTripType}
+              />
             </div>
 
             {filtered.length === 0 ? (

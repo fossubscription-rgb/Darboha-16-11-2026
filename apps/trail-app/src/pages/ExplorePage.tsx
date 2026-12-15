@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
+import { TrailFilters } from '../components/TrailFilters'
 import {
   localizedTrailName,
   localizedTrailRegion,
@@ -12,13 +13,9 @@ import {
   filterTrails,
   inferTripType,
   type HomeFilters,
-  type TripType,
 } from '../lib/homeRanking'
 
-const DIFFICULTY_KEYS = ['easy', 'moderate', 'hard', 'expert'] as const
-const TRIP_KEYS: TripType[] = ['hike', 'wadi', 'coast']
-
-/** Explore = chip + search list (no featured carousel). */
+/** Explore = search + hidden filters (no featured carousel). */
 export function ExplorePage() {
   const { t, lang } = useLocale()
   const { trails, loading } = useTrailCatalog()
@@ -26,21 +23,11 @@ export function ExplorePage() {
   const [season, setSeason] = useState<HomeFilters['season']>('all')
   const [tripType, setTripType] = useState<HomeFilters['tripType']>('all')
   const [query, setQuery] = useState('')
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const filtered = useMemo(
     () => filterTrails(trails, { difficulty, season, tripType, query }),
     [trails, difficulty, season, tripType, query],
-  )
-
-  const chip = (active: boolean, label: string, onClick: () => void) => (
-    <button
-      type="button"
-      className={`chip${active ? ' is-active' : ''}`}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      {label}
-    </button>
   )
 
   return (
@@ -51,35 +38,21 @@ export function ExplorePage() {
       meta={t.nav.explore}
     >
       <div className="page home-page">
-        <div className="section-head">
-          <h1>{t.nav.explore}</h1>
-          <p>{t.explore.lede}</p>
-        </div>
-
-        <div className="chip-groups">
-          <div className="chip-row">
-            {chip(difficulty === 'all', t.catalog.filterAll, () =>
-              setDifficulty('all'),
-            )}
-            {DIFFICULTY_KEYS.map((key) =>
-              chip(difficulty === key, t.difficulty[key], () =>
-                setDifficulty(key),
-              ),
-            )}
+        <div className="section-head section-head--with-filter">
+          <div>
+            <h1>{t.nav.explore}</h1>
+            <p>{t.explore.lede}</p>
           </div>
-          <div className="chip-row">
-            {chip(season === 'all', t.home.seasonAll, () => setSeason('all'))}
-            {chip(season === 'now', t.home.seasonNow, () => setSeason('now'))}
-            {chip(season === 'cool', t.home.seasonCool, () => setSeason('cool'))}
-          </div>
-          <div className="chip-row">
-            {chip(tripType === 'all', t.catalog.filterAll, () =>
-              setTripType('all'),
-            )}
-            {TRIP_KEYS.map((key) =>
-              chip(tripType === key, t.tripType[key], () => setTripType(key)),
-            )}
-          </div>
+          <TrailFilters
+            difficulty={difficulty}
+            season={season}
+            tripType={tripType}
+            open={filtersOpen}
+            onOpenChange={setFiltersOpen}
+            onDifficulty={setDifficulty}
+            onSeason={setSeason}
+            onTripType={setTripType}
+          />
         </div>
 
         {loading ? (

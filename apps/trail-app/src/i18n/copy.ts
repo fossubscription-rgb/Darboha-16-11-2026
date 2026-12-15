@@ -36,6 +36,10 @@ export type AppCopy = {
     emptyFeatured: string
     categories: string
     categoriesHint: string
+    filterToggle: string
+    filterToggleHidden: string
+    filterActiveCount: (n: number) => string
+    filterClear: string
     seasonAll: string
     seasonNow: string
     seasonCool: string
@@ -45,6 +49,38 @@ export type AppCopy = {
   }
   explore: {
     lede: string
+  }
+  journey: {
+    tabJourney: string
+    tabTrail: string
+    lede: string
+    fromHome: string
+    fromHomePending: string
+    fromHomeDenied: string
+    fromDefaultHome: string
+    driveHint: (mins: number) => string
+    thereTitle: string
+    thereHint: string
+    backTitle: string
+    backHint: string
+    guideThere: string
+    guideBack: string
+    startTrail: string
+    stopsTitle: string
+    stopsHint: string
+    stopClinic: string
+    stopRestaurant: string
+    stopCafe: string
+    stopStore: string
+    prototypeStop: string
+    alongWay: (km: string) => string
+    noTrailhead: string
+    actionBar: string
+    save: string
+    saved: string
+    more: string
+    moreTrailDetails: string
+    moreShare: string
   }
   library: {
     lede: string
@@ -118,6 +154,7 @@ export type AppCopy = {
     notFoundBody: string
     back: string
     loading: string
+    trailSection: string
   }
   follow: {
     details: string
@@ -190,8 +227,13 @@ export const copy: Record<Lang, AppCopy> = {
         'Season / cooler-window picks while GPS is off — Nearby takes the top when location is on.',
       featuredGpsPending: 'Getting location for Nearby… showing seasonal picks for now.',
       emptyFeatured: 'No featured trails yet.',
-      categories: 'Filter',
-      categoriesHint: 'Difficulty, season, and trip type — chips, not a catalog maze.',
+      categories: 'Filters',
+      categoriesHint: 'Difficulty, season, and trip type.',
+      filterToggle: 'Filters',
+      filterToggleHidden: 'Filters hidden',
+      filterActiveCount: (n) =>
+        `${n} active ${n === 1 ? 'filter' : 'filters'}`,
+      filterClear: 'Clear filters',
       seasonAll: 'Any season',
       seasonNow: 'In season',
       seasonCool: 'Cool months',
@@ -200,12 +242,45 @@ export const copy: Record<Lang, AppCopy> = {
       listCount: (n) => `${n} ${n === 1 ? 'trail' : 'trails'}`,
     },
     explore: {
-      lede: 'Browse and filter every trail. Search forgives typos and nearby keywords. Open one for detail, then follow on the map.',
+      lede: 'Browse every journey. Search forgives typos. Open one for the full trip — there, trail, and back.',
+    },
+    journey: {
+      tabJourney: 'Journey',
+      tabTrail: 'Trail',
+      lede: 'Not only the trail — the whole trip there and back, guided in the app.',
+      fromHome: 'From home',
+      fromHomePending: 'Getting your location…',
+      fromHomeDenied: 'Location off — using Muscat as home for the prototype.',
+      fromDefaultHome: 'From Muscat (prototype home)',
+      driveHint: (mins) => `About ${mins} min drive (rough)`,
+      thereTitle: 'Getting there',
+      thereHint:
+        'Follow the approach in the app: home → useful stops → trailhead.',
+      backTitle: 'Way back',
+      backHint: 'Same idea in reverse — trailhead → stops → home.',
+      guideThere: 'Guide me there',
+      guideBack: 'Guide me back',
+      startTrail: 'Start the trail',
+      stopsTitle: 'On the way',
+      stopsHint: 'Clinics, cafés, restaurants, and stores along the approach.',
+      stopClinic: 'Clinic',
+      stopRestaurant: 'Restaurant',
+      stopCafe: 'Café',
+      stopStore: 'Store',
+      prototypeStop: 'Sample stop',
+      alongWay: (km) => `${km} from home`,
+      noTrailhead: 'No trailhead coordinates yet for this place.',
+      actionBar: 'Trail actions',
+      save: 'Save',
+      saved: 'Saved',
+      more: 'More',
+      moreTrailDetails: 'Trail details',
+      moreShare: 'Share (soon)',
     },
     library: {
       lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
       favorites: 'Favorites',
-      favoritesEmpty: 'No favorites yet. Star trails from detail later.',
+      favoritesEmpty: 'No favorites yet. Tap Save on a journey page.',
       done: 'Trips done',
       doneEmpty: 'Completed follows will land here.',
       backHome: 'Back to Home',
@@ -285,6 +360,7 @@ export const copy: Record<Lang, AppCopy> = {
         'No stub or published place matched this slug (published rows need start + end map coords).',
       back: 'Back to trails',
       loading: 'Loading trail…',
+      trailSection: 'On the trail',
     },
     follow: {
       details: 'Details',
@@ -379,8 +455,13 @@ export const copy: Record<Lang, AppCopy> = {
         'اختيارات الموسم / الجو المعتدل بينما GPS متوقف — القريب يتصدّر عند تفعيل الموقع.',
       featuredGpsPending: 'جارٍ جلب الموقع للقريب… نعرض اختيارات الموسم مؤقتاً.',
       emptyFeatured: 'لا دروب مميزة بعد.',
-      categories: 'تصفية',
-      categoriesHint: 'الصعوبة والموسم ونوع الرحلة — شرائح، لا متاهة فهرس.',
+      categories: 'المرشّحات',
+      categoriesHint: 'الصعوبة والموسم ونوع الرحلة.',
+      filterToggle: 'مرشّحات',
+      filterToggleHidden: 'المرشّحات مخفية',
+      filterActiveCount: (n) =>
+        `${n} ${n === 1 ? 'مرشّح نشط' : 'مرشّحات نشطة'}`,
+      filterClear: 'مسح المرشّحات',
       seasonAll: 'أي موسم',
       seasonNow: 'في الموسم',
       seasonCool: 'أشهر باردة',
@@ -389,12 +470,44 @@ export const copy: Record<Lang, AppCopy> = {
       listCount: (n) => `${n} ${n === 1 ? 'درب' : 'دروب'}`,
     },
     explore: {
-      lede: 'تصفّح وصفِّ كل الدروب. البحث يتسامح مع الأخطاء الإملائية والكلمات القريبة. افتح للتفاصيل ثم تابع على الخريطة.',
+      lede: 'تصفّح كل الرحلات. البحث يتسامح مع الأخطاء. افتح للرحلة كاملة — الذهاب والدرب والعودة.',
+    },
+    journey: {
+      tabJourney: 'الرحلة',
+      tabTrail: 'الدرب',
+      lede: 'ليس الدرب فقط — الرحلة كاملة ذهاباً وإياباً، بإرشاد من التطبيق.',
+      fromHome: 'من المنزل',
+      fromHomePending: 'جارٍ جلب موقعك…',
+      fromHomeDenied: 'الموقع متوقف — نستخدم مسقط كمنزل للنموذج.',
+      fromDefaultHome: 'من مسقط (منزل النموذج)',
+      driveHint: (mins) => `نحو ${mins} دقيقة بالسيارة (تقريبي)`,
+      thereTitle: 'الطريق إليه',
+      thereHint: 'اتبع الوصول في التطبيق: المنزل ← توقفات مفيدة ← بداية الدرب.',
+      backTitle: 'طريق العودة',
+      backHint: 'نفس الفكرة بالعكس — بداية الدرب ← توقفات ← المنزل.',
+      guideThere: 'أرشدني إليه',
+      guideBack: 'أرشدني للعودة',
+      startTrail: 'ابدأ الدرب',
+      stopsTitle: 'في الطريق',
+      stopsHint: 'عيادات ومقاهٍ ومطاعم ومتاجر على مسار الوصول.',
+      stopClinic: 'عيادة',
+      stopRestaurant: 'مطعم',
+      stopCafe: 'مقهى',
+      stopStore: 'متجر',
+      prototypeStop: 'توقف عيّنة',
+      alongWay: (km) => `${km} من المنزل`,
+      noTrailhead: 'لا إحداثيات لبداية الدرب لهذا المكان بعد.',
+      actionBar: 'إجراءات الدرب',
+      save: 'حفظ',
+      saved: 'محفوظ',
+      more: 'المزيد',
+      moreTrailDetails: 'تفاصيل الدرب',
+      moreShare: 'مشاركة (قريباً)',
     },
     library: {
       lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',
       favorites: 'المفضّلات',
-      favoritesEmpty: 'لا مفضّلات بعد. نجّم الدروب من التفاصيل لاحقاً.',
+      favoritesEmpty: 'لا مفضّلات بعد. اضغط حفظ في صفحة الرحلة.',
       done: 'رحلات مكتملة',
       doneEmpty: 'المتابعات المكتملة ستظهر هنا.',
       backHome: 'العودة للرئيسية',
@@ -472,6 +585,7 @@ export const copy: Record<Lang, AppCopy> = {
         'لا عيّنة ولا مكان منشور يطابق هذا المسار (المنشور يحتاج إحداثيات بداية ونهاية).',
       back: 'العودة إلى الدروب',
       loading: 'جارٍ تحميل الدرب…',
+      trailSection: 'على الدرب',
     },
     follow: {
       details: 'التفاصيل',

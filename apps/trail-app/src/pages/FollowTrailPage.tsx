@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
 import { TrailFollowMap } from '../components/TrailFollowMap'
 import {
@@ -11,6 +11,7 @@ import {
   type FollowTrail,
   type LatLng,
 } from '../data/trails'
+import { useUserLocation } from '../hooks/useUserLocation'
 import {
   bearingDegrees,
   compassLabel,
@@ -20,6 +21,7 @@ import {
   pathPrefix,
   positionAlongPath,
 } from '../lib/geo'
+import { journeyAsFollowTrail } from '../lib/journeyStops'
 import { fetchLiveFollowTrailBySlug } from '../lib/publishedPlaces'
 import { useLocale } from '../i18n/LocaleContext'
 
@@ -33,9 +35,22 @@ type SimSpeed = keyof typeof SIM_SPEED
 
 export function FollowTrailPage() {
   const { slug = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const legParam = searchParams.get('leg')
+  const journeyLeg =
+    legParam === 'there' || legParam === 'back' ? legParam : null
   const { t, lang } = useLocale()
-  const [trail, setTrail] = useState<FollowTrail | null | undefined>(undefined)
+  const { coords: homeCoords } = useUserLocation(Boolean(journeyLeg))
+  const [baseTrail, setBaseTrail] = useState<FollowTrail | null | undefined>(
+    undefined,
+  )
   const [loadError, setLoadError] = useState<string | null>(null)
+
+  const trail = useMemo(() => {
+    if (!baseTrail) return baseTrail
+    if (!journeyLeg) return baseTrail
+    return journeyAsFollowTrail(baseTrail, homeCoords, journeyLeg)
+  }, [baseTrail, homeCoords, journeyLeg])
 
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -48,7 +63,7 @@ export function FollowTrailPage() {
 
   useEffect(() => {
     let cancelled = false
-    setTrail(undefined)
+    setBaseTrail(undefined)
     setLoadError(null)
     setProgress(0)
     setPlaying(false)
@@ -60,25 +75,33 @@ export function FollowTrailPage() {
 
     const stub = getStubTrailBySlug(slug)
     if (stub) {
-      setTrail(stub)
+      setBaseTrail(stub)
       return
     }
 
     void fetchLiveFollowTrailBySlug(slug)
       .then((live) => {
         if (cancelled) return
-        setTrail(live)
+        setBaseTrail(live)
       })
       .catch((err) => {
         if (cancelled) return
         setLoadError(err instanceof Error ? err.message : 'Failed to load')
-        setTrail(null)
+        setBaseTrail(null)
       })
 
     return () => {
       cancelled = true
     }
   }, [slug])
+
+  // Reset sim when switching there / trail / back
+  useEffect(() => {
+    setProgress(0)
+    setPlaying(false)
+    setWaypointIndex(0)
+    setFollowMe(true)
+  }, [journeyLeg])
 
   useEffect(() => {
     if (!playing || !trail || gpsMode) return
@@ -196,7 +219,12 @@ export function FollowTrailPage() {
             </p>
           </div>
           <div className="toolbar-actions">
-            <Link className="btn btn-ghost" to={`/trail/${trail.slug}`}>
+            {journeyLeg ? (
+              <Link className="btn btn-ghost" to={`/follow/${slug}`}>
+                {t.journey.startTrail}
+              </Link>
+            ) : null}
+            <Link className="btn btn-ghost" to={`/trail/${slug}`}>
               {t.follow.details}
             </Link>
             <Link className="btn btn-ghost" to="/">
@@ -206,6 +234,7 @@ export function FollowTrailPage() {
         </div>
 
         <TrailFollowMap
+          key={`${trail.id}-${journeyLeg ?? 'trail'}-${homeCoords ? 'gps' : 'home'}`}
           trail={trail}
           position={position}
           activeWaypoint={activeWaypoint}
