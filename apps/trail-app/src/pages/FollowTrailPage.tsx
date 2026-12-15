@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
 import { TrailFollowMap } from '../components/TrailFollowMap'
 import {
@@ -11,6 +11,8 @@ import {
   type FollowTrail,
   type LatLng,
 } from '../data/trails'
+import { useJourneyRoads } from '../hooks/useJourneyRoads'
+import { useUserLocation } from '../hooks/useUserLocation'
 import {
   bearingDegrees,
   compassLabel,
@@ -20,6 +22,7 @@ import {
   pathPrefix,
   positionAlongPath,
 } from '../lib/geo'
+import { journeyAsFollowTrail } from '../lib/journeyStops'
 import { fetchLiveFollowTrailBySlug } from '../lib/publishedPlaces'
 import { useLocale } from '../i18n/LocaleContext'
 
@@ -33,9 +36,44 @@ type SimSpeed = keyof typeof SIM_SPEED
 
 export function FollowTrailPage() {
   const { slug = '' } = useParams()
+  const [searchParams] = useSearchParams()
+  const legParam = searchParams.get('leg')
+  const journeyLeg =
+    legParam === 'there' || legParam === 'back' ? legParam : null
   const { t, lang } = useLocale()
-  const [trail, setTrail] = useState<FollowTrail | null | undefined>(undefined)
+  const { coords: homeCoords } = useUserLocation(Boolean(journeyLeg))
+  const [baseTrail, setBaseTrail] = useState<FollowTrail | null | undefined>(
+    undefined,
+  )
   const [loadError, setLoadError] = useState<string | null>(null)
+  const roads = useJourneyRoads(
+    journeyLeg ? baseTrail : null,
+    homeCoords,
+  )
+
+  const trail = useMemo(() => {
+    if (!baseTrail) return baseTrail
+    if (!journeyLeg) return baseTrail
+    const road = journeyLeg === 'there' ? roads.there : roads.back
+    // When we have road geometry, follow the streets; stop pins snap along it.
+    return journeyAsFollowTrail(
+      baseTrail,
+      homeCoords,
+      journeyLeg,
+      road?.path,
+      road
+        ? { distanceKm: road.distanceKm, durationMin: road.durationMin }
+        : null,
+      roads.stopsOnRoad.length ? roads.stopsOnRoad : null,
+    )
+  }, [
+    baseTrail,
+    homeCoords,
+    journeyLeg,
+    roads.there,
+    roads.back,
+    roads.stopsOnRoad,
+  ])
 
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -48,7 +86,7 @@ export function FollowTrailPage() {
 
   useEffect(() => {
     let cancelled = false
-    setTrail(undefined)
+    setBaseTrail(undefined)
     setLoadError(null)
     setProgress(0)
     setPlaying(false)
@@ -60,25 +98,33 @@ export function FollowTrailPage() {
 
     const stub = getStubTrailBySlug(slug)
     if (stub) {
-      setTrail(stub)
+      setBaseTrail(stub)
       return
     }
 
     void fetchLiveFollowTrailBySlug(slug)
       .then((live) => {
         if (cancelled) return
-        setTrail(live)
+        setBaseTrail(live)
       })
       .catch((err) => {
         if (cancelled) return
         setLoadError(err instanceof Error ? err.message : 'Failed to load')
-        setTrail(null)
+        setBaseTrail(null)
       })
 
     return () => {
       cancelled = true
     }
   }, [slug])
+
+  // Reset sim when switching there / trail / back
+  useEffect(() => {
+    setProgress(0)
+    setPlaying(false)
+    setWaypointIndex(0)
+    setFollowMe(true)
+  }, [journeyLeg])
 
   useEffect(() => {
     if (!playing || !trail || gpsMode) return
@@ -153,7 +199,7 @@ export function FollowTrailPage() {
 
   if (trail === undefined) {
     return (
-      <AppChrome meta={t.metaLoading}>
+      <AppChrome meta={t.metaLoading} hideBottomNav>
         <div className="page">
           <p className="muted">{t.follow.loading}</p>
         </div>
@@ -163,7 +209,7 @@ export function FollowTrailPage() {
 
   if (!trail) {
     return (
-      <AppChrome meta={t.metaMissing}>
+      <AppChrome meta={t.metaMissing} hideBottomNav>
         <div className="page not-found">
           <h1>{t.follow.notFound}</h1>
           <p>{loadError || t.follow.notFoundBody}</p>
@@ -183,7 +229,7 @@ export function FollowTrailPage() {
     : t.follow.defaultNote
 
   return (
-    <AppChrome meta={t.metaFollow}>
+    <AppChrome meta={t.metaFollow} hideBottomNav>
       <div className="follow-layout">
         <div className="follow-toolbar">
           <div>
@@ -196,7 +242,12 @@ export function FollowTrailPage() {
             </p>
           </div>
           <div className="toolbar-actions">
-            <Link className="btn btn-ghost" to={`/trail/${trail.slug}`}>
+            {journeyLeg ? (
+              <Link className="btn btn-ghost" to={`/follow/${slug}`}>
+                {t.journey.startTrail}
+              </Link>
+            ) : null}
+            <Link className="btn btn-ghost" to={`/trail/${slug}`}>
               {t.follow.details}
             </Link>
             <Link className="btn btn-ghost" to="/">
@@ -206,6 +257,7 @@ export function FollowTrailPage() {
         </div>
 
         <TrailFollowMap
+          key={`${trail.id}-${journeyLeg ?? 'trail'}-${roads.there || roads.back ? 'roads' : 'line'}`}
           trail={trail}
           position={position}
           activeWaypoint={activeWaypoint}

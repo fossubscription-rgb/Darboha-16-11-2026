@@ -11,6 +11,7 @@ import {
   type TrailWaypoint,
 } from '../data/trails'
 import { pathLengthKm } from './geo'
+import { inferTripType } from './homeRanking'
 import { isSupabaseConfigured, supabase } from './supabase'
 
 /**
@@ -280,7 +281,7 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
     },
   ]
 
-  return {
+  const draft: FollowTrail = {
     id: row.id,
     slug: slugOrId(row),
     name: row.name_en?.trim() || row.name_ar?.trim() || 'Published place',
@@ -315,6 +316,8 @@ export function placeRowToFollowTrail(row: PlaceRow): FollowTrail | null {
     endLabel,
     endLabelAr,
   }
+  draft.tripType = inferTripType(draft)
+  return draft
 }
 
 export async function listLiveFollowTrails(): Promise<{

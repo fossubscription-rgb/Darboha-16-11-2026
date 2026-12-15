@@ -5,7 +5,7 @@ import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIcon from 'leaflet/dist/images/marker-icon.png'
 import markerShadow from 'leaflet/dist/images/marker-shadow.png'
 import type { FollowTrail, LatLng, TrailWaypoint } from '../data/trails'
-import { pathPrefix } from '../lib/geo'
+import { pathLengthKm, pathPrefix } from '../lib/geo'
 
 const DefaultIcon = L.icon({
   iconUrl: markerIcon,
@@ -18,15 +18,15 @@ const DefaultIcon = L.icon({
 })
 L.Marker.prototype.options.icon = DefaultIcon
 
+/** Street-level zoom so you can see the path under your feet. */
+const WALK_ZOOM = 16
+const OVERVIEW_MAX_KM = 8
+
 const youIcon = L.divIcon({
-  className: '',
-  html: `<span style="
-    display:block;width:16px;height:16px;border-radius:50%;
-    background:#2A9D8F;border:3px solid #fff;
-    box-shadow:0 0 0 2px #264653, 0 4px 12px rgba(38,70,83,.35);
-  "></span>`,
-  iconSize: [16, 16],
-  iconAnchor: [8, 8],
+  className: 'you-marker',
+  html: `<span class="you-marker-pulse" aria-hidden="true"></span><span class="you-marker-dot" aria-hidden="true"></span>`,
+  iconSize: [36, 36],
+  iconAnchor: [18, 18],
 })
 
 type Props = {
@@ -41,6 +41,20 @@ type Props = {
   focusLabel?: string
   labels: { left: string; bearing: string; focus: string; recenter: string }
   onRecenter?: () => void
+}
+
+function keepWalkerInView(
+  map: L.Map,
+  lat: number,
+  lng: number,
+  animate = true,
+) {
+  const zoom = map.getZoom()
+  if (zoom < WALK_ZOOM - 0.4) {
+    map.setView([lat, lng], WALK_ZOOM, { animate })
+  } else {
+    map.panTo([lat, lng], { animate })
+  }
 }
 
 export function TrailFollowMap({
@@ -61,14 +75,20 @@ export function TrailFollowMap({
   const youRef = useRef<L.Marker | null>(null)
   const routeRef = useRef<L.Polyline | null>(null)
   const doneRef = useRef<L.Polyline | null>(null)
+  const followMeRef = useRef(followMe)
+  followMeRef.current = followMe
 
   useEffect(() => {
     if (!mapEl.current || mapRef.current) return
     if (!trail.path.length) return
 
+    const routeKm = pathLengthKm(trail.path)
+    const useWalkZoom =
+      routeKm > OVERVIEW_MAX_KM || trail.pathKind === 'detailed'
+
     const map = L.map(mapEl.current, {
-      center: [trail.path[0].lat, trail.path[0].lng],
-      zoom: 14,
+      center: [position.lat, position.lng],
+      zoom: useWalkZoom ? WALK_ZOOM : 14,
       zoomControl: false,
       attributionControl: true,
     })
@@ -84,16 +104,16 @@ export function TrailFollowMap({
     // Navy underlay keeps dense courses readable on pale OSM water/tiles.
     L.polyline(latlngs, {
       color: '#264653',
-      weight: 8,
-      opacity: 0.28,
+      weight: 10,
+      opacity: 0.3,
       lineCap: 'round',
       lineJoin: 'round',
       interactive: false,
     }).addTo(map)
     const route = L.polyline(latlngs, {
       color: '#2A9D8F',
-      weight: 5,
-      opacity: 0.92,
+      weight: 6,
+      opacity: 0.95,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map)
@@ -101,8 +121,8 @@ export function TrailFollowMap({
 
     const done = L.polyline([], {
       color: '#E9C46A',
-      weight: 5,
-      opacity: 0.98,
+      weight: 6,
+      opacity: 1,
       lineCap: 'round',
       lineJoin: 'round',
     }).addTo(map)
@@ -118,7 +138,7 @@ export function TrailFollowMap({
               ? '#F5F5F5'
               : '#E9C46A'
       L.circleMarker([wp.lat, wp.lng], {
-        radius: wp.kind === 'amenity' ? 6 : 8,
+        radius: wp.kind === 'amenity' ? 7 : 9,
         color: '#264653',
         weight: 2,
         fillColor: fill,
@@ -136,7 +156,7 @@ export function TrailFollowMap({
       )
       if (already) continue
       L.circleMarker([a.lat, a.lng], {
-        radius: 5,
+        radius: 6,
         color: '#264653',
         weight: 1.5,
         fillColor: '#A8DADC',
@@ -148,30 +168,50 @@ export function TrailFollowMap({
 
     const you = L.marker([position.lat, position.lng], {
       icon: youIcon,
-      zIndexOffset: 500,
+      zIndexOffset: 1000,
       title: 'You',
     }).addTo(map)
     youRef.current = you
 
     mapRef.current = map
 
-    const fit = () => {
-      map.invalidateSize()
-      map.fitBounds(route.getBounds().pad(0.22))
+    const frame = () => {
+      map.invalidateSize({ animate: false })
+      if (useWalkZoom) {
+        map.setView([position.lat, position.lng], WALK_ZOOM, { animate: false })
+      } else {
+        map.fitBounds(route.getBounds().pad(0.18), { animate: false })
+      }
     }
-    fit()
-    const raf = window.requestAnimationFrame(fit)
-    const t = window.setTimeout(fit, 120)
+    frame()
+    const raf = window.requestAnimationFrame(frame)
+    const t = window.setTimeout(frame, 120)
+    const t2 = window.setTimeout(frame, 400)
+
+    const ro =
+      typeof ResizeObserver !== 'undefined' && mapEl.current
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false })
+            if (followMeRef.current) {
+              keepWalkerInView(map, position.lat, position.lng, false)
+            }
+          })
+        : null
+    if (ro && mapEl.current) ro.observe(mapEl.current)
 
     return () => {
       window.cancelAnimationFrame(raf)
       window.clearTimeout(t)
+      window.clearTimeout(t2)
+      ro?.disconnect()
       map.remove()
       mapRef.current = null
       youRef.current = null
       routeRef.current = null
       doneRef.current = null
     }
+    // Intentionally only re-init when trail changes; position is updated below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trail.id])
 
   useEffect(() => {
@@ -180,10 +220,19 @@ export function TrailFollowMap({
       (p) => [p.lat, p.lng] as L.LatLngExpression,
     )
     doneRef.current?.setLatLngs(prefix)
-    if (followMe && mapRef.current) {
-      mapRef.current.panTo([position.lat, position.lng], { animate: true })
+    const map = mapRef.current
+    if (followMe && map) {
+      keepWalkerInView(map, position.lat, position.lng, true)
     }
   }, [position.lat, position.lng, progress, followMe, trail.path])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !followMe) return
+    // Recenter / follow-on: snap to walking zoom so the path is readable again.
+    map.setView([position.lat, position.lng], WALK_ZOOM, { animate: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when followMe toggles on
+  }, [followMe])
 
   useEffect(() => {
     const map = mapRef.current
