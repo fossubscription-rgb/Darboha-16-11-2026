@@ -1,9 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
-import { ONBOARDING_REPLAY_EVENT } from '../components/OnboardingSheet'
 import { useLocale } from '../i18n/LocaleContext'
-import { resetOnboardingSeen } from '../lib/onboarding'
 
 export function SettingsPage() {
   const { t, lang, setLang } = useLocale()
@@ -75,27 +73,6 @@ export function SettingsPage() {
         <section className="settings-block" aria-labelledby="settings-privacy">
           <h2 id="settings-privacy">{t.settings.privacy}</h2>
           <p className="settings-static">{t.settings.privacyStub}</p>
-        </section>
-
-        <section className="settings-block" aria-labelledby="settings-intro">
-          <h2 id="settings-intro" className="visually-hidden">
-            {t.settings.replayOnboarding}
-          </h2>
-          <button
-            type="button"
-            className="settings-link-row settings-link-row--btn"
-            onClick={() => {
-              resetOnboardingSeen()
-              window.dispatchEvent(new Event(ONBOARDING_REPLAY_EVENT))
-            }}
-          >
-            <span>
-              <strong>{t.settings.replayOnboarding}</strong>
-            </span>
-            <span className="settings-link-chevron" aria-hidden>
-              ›
-            </span>
-          </button>
         </section>
 
         <div className="settings-footer">

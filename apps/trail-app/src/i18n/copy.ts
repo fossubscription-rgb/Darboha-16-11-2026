@@ -96,22 +96,6 @@ export type AppCopy = {
     realStop: string
     osmStop: string
   }
-  onboarding: {
-    skip: string
-    next: string
-    back: string
-    done: string
-    dots: string
-    stepOf: (n: number, total: number) => string
-    slide1Title: string
-    slide1Body: string
-    slide2Title: string
-    slide2Body: string
-    slide3Title: string
-    slide3Body: string
-    slide4Title: string
-    slide4Body: string
-  }
   library: {
     lede: string
     favorites: string
@@ -153,7 +137,6 @@ export type AppCopy = {
     buildNoteValue: string
     signOut: string
     signOutStub: string
-    replayOnboarding: string
   }
   tripType: Record<'hike' | 'wadi' | 'coast', string>
   catalog: {
@@ -325,26 +308,6 @@ export const copy: Record<Lang, AppCopy> = {
       realStop: 'Place stop',
       osmStop: 'OpenStreetMap',
     },
-    onboarding: {
-      skip: 'Skip',
-      next: 'Next',
-      back: 'Back',
-      done: 'Got it',
-      dots: 'Onboarding steps',
-      stepOf: (n, total) => `${n} / ${total}`,
-      slide1Title: 'The whole journey',
-      slide1Body:
-        'Darboha Trail is not trail-only. See the trip from home → useful stops → trailhead, then the path, then the way back.',
-      slide2Title: 'Find the right trip',
-      slide2Body:
-        'Home shows Best now. Filters (difficulty, season, trip type) stay tucked top-right until you need them.',
-      slide3Title: 'Save · Trail · More',
-      slide3Body:
-        'On a journey page, the sticky footer saves favorites, jumps into the trail, or opens More for guide-there / guide-back.',
-      slide4Title: 'Follow on the map',
-      slide4Body:
-        'Open Guide me there, Start the trail, or Guide me back. Walk along roads and the trail with map follow — no Google Navigation billing.',
-    },
     library: {
       lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
       favorites: 'Favorites',
@@ -389,7 +352,6 @@ export const copy: Record<Lang, AppCopy> = {
       buildNoteValue: 'Private prototype — not marketing tip-deploy',
       signOut: 'Sign out',
       signOutStub: 'No signed-in session yet — guest mode stays on.',
-      replayOnboarding: 'Replay intro',
     },
     tripType: {
       hike: 'Hike',
@@ -590,26 +552,6 @@ export const copy: Record<Lang, AppCopy> = {
       realStop: 'توقف المكان',
       osmStop: 'OpenStreetMap',
     },
-    onboarding: {
-      skip: 'تخطّي',
-      next: 'التالي',
-      back: 'رجوع',
-      done: 'حسناً',
-      dots: 'خطوات التعريف',
-      stepOf: (n, total) => `${n} / ${total}`,
-      slide1Title: 'الرحلة كاملة',
-      slide1Body:
-        'درب داربوها ليس الدرب فقط. ترى الرحلة من المنزل ← توقفات مفيدة ← بداية الدرب، ثم المسار، ثم طريق العودة.',
-      slide2Title: 'اعثر على الرحلة المناسبة',
-      slide2Body:
-        'الرئيسية تعرض الأفضل الآن. المرشّحات (الصعوبة والموسم ونوع الرحلة) تبقى أعلى اليمين حتى تحتاجها.',
-      slide3Title: 'حفظ · الدرب · المزيد',
-      slide3Body:
-        'في صفحة الرحلة، الشريط السفلي يحفظ المفضّلات، يدخل الدرب، أو يفتح المزيد لإرشاد الذهاب / العودة.',
-      slide4Title: 'تابع على الخريطة',
-      slide4Body:
-        'افتح أرشدني إليه، أو ابدأ الدرب، أو أرشدني للعودة. امشِ على الطرق والدرب مع التتبّع — دون فوترة Google Navigation.',
-    },
     library: {
       lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',
       favorites: 'المفضّلات',
@@ -652,7 +594,6 @@ export const copy: Record<Lang, AppCopy> = {
       buildNoteValue: 'نموذج خاص — ليس نشراً تسويقياً',
       signOut: 'تسجيل الخروج',
       signOutStub: 'لا جلسة مسجّلة بعد — يبقى وضع الضيف.',
-      replayOnboarding: 'إعادة التعريف',
     },
     tripType: {
       hike: 'مشي',
