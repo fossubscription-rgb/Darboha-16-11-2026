@@ -23,6 +23,7 @@ type Copy = {
     trails: string
     safety: string
     how: string
+    roadmap: string
     about: string
     join: string
   }
@@ -103,6 +104,7 @@ export const copy: Record<Lang, Copy> = {
       trails: 'Trails',
       safety: 'Safety',
       how: 'How it works',
+      roadmap: 'Roadmap',
       about: 'About',
       join: 'Join waitlist',
     },
@@ -207,6 +209,7 @@ export const copy: Record<Lang, Copy> = {
       trails: 'المسارات',
       safety: 'السلامة',
       how: 'كيف يعمل',
+      roadmap: 'خارطة الطريق',
       about: 'من نحن',
       join: 'قائمة الانتظار',
     },
