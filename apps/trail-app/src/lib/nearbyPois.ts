@@ -215,19 +215,24 @@ export async function fetchCorridorAmenities(
   }
 
   const spanKm = Math.max(haversineKm(home, trailhead), 0.8)
-  const radiusM = Math.min(9000, Math.max(1800, Math.round(spanKm * 1000 * 0.75 + 1500)))
+  // Short corridors (e.g. Muscat IRONMAN) still need a city-block radius
+  const radiusM = Math.min(
+    10000,
+    Math.max(3500, Math.round(spanKm * 1000 * 0.9 + 2500)),
+  )
   const center = midpoint(home, trailhead)
   const query = buildQuery(center, radiusM)
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
     if (signal?.aborted) return []
     const elements = await postOverpass(endpoint, query, signal)
-    if (!elements) continue
+    if (!elements || elements.length === 0) continue
     const amenities = parseElements(elements, home, trailhead)
+    if (amenities.length === 0) continue
     memoryCache.set(key, { at: Date.now(), amenities })
     return amenities
   }
 
-  memoryCache.set(key, { at: Date.now(), amenities: [] })
+  // Soft miss — do not cache empty forever; retry next mount
   return []
 }
