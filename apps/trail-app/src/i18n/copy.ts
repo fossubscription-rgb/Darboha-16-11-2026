@@ -81,6 +81,17 @@ export type AppCopy = {
     more: string
     moreTrailDetails: string
     moreShare: string
+    pathsTitle: string
+    pathsHint: string
+    pathsLoading: string
+    pathsRoadKm: (km: string, mins: number) => string
+    pathsTrailKm: (km: string) => string
+    pathsFallback: string
+    mapLabel: string
+    legendRoads: string
+    legendTrail: string
+    legendHome: string
+    legendTrailhead: string
   }
   library: {
     lede: string
@@ -276,6 +287,19 @@ export const copy: Record<Lang, AppCopy> = {
       more: 'More',
       moreTrailDetails: 'Trail details',
       moreShare: 'Share (soon)',
+      pathsTitle: 'Paths',
+      pathsHint:
+        'Roads there and back, plus the trail itself — all shown here before you start.',
+      pathsLoading: 'Drawing road paths…',
+      pathsRoadKm: (km, mins) => `Roads · ${km} · ~${mins} min`,
+      pathsTrailKm: (km) => `Trail · ${km}`,
+      pathsFallback:
+        'Road routing unavailable right now — showing straight approach until roads load.',
+      mapLabel: 'Journey paths map',
+      legendRoads: 'Roads (there / back)',
+      legendTrail: 'Trail path',
+      legendHome: 'Home',
+      legendTrailhead: 'Trailhead',
     },
     library: {
       lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
@@ -503,6 +527,19 @@ export const copy: Record<Lang, AppCopy> = {
       more: 'المزيد',
       moreTrailDetails: 'تفاصيل الدرب',
       moreShare: 'مشاركة (قريباً)',
+      pathsTitle: 'المسارات',
+      pathsHint:
+        'طرق الذهاب والعودة، والدرب نفسه — كلها هنا قبل أن تبدأ.',
+      pathsLoading: 'جارٍ رسم مسارات الطرق…',
+      pathsRoadKm: (km, mins) => `الطرق · ${km} · ~${mins} د`,
+      pathsTrailKm: (km) => `الدرب · ${km}`,
+      pathsFallback:
+        'توجيه الطرق غير متاح الآن — نعرض مساراً مستقيماً حتى تُحمَّل الطرق.',
+      mapLabel: 'خريطة مسارات الرحلة',
+      legendRoads: 'الطرق (ذهاب / عودة)',
+      legendTrail: 'مسار الدرب',
+      legendHome: 'المنزل',
+      legendTrailhead: 'بداية الدرب',
     },
     library: {
       lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',

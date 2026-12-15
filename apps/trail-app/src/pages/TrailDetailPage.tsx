@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AppChrome } from '../components/AppChrome'
+import { JourneyOverviewMap } from '../components/JourneyOverviewMap'
 import { TrailActionBar } from '../components/TrailActionBar'
 import {
   getStubTrailBySlug,
@@ -9,6 +10,7 @@ import {
   localizedTrailRegion,
   type FollowTrail,
 } from '../data/trails'
+import { useJourneyRoads } from '../hooks/useJourneyRoads'
 import { useUserLocation } from '../hooks/useUserLocation'
 import { useLocale } from '../i18n/LocaleContext'
 import { formatKm, pathLengthKm } from '../lib/geo'
@@ -58,15 +60,18 @@ export function TrailDetailPage() {
     }
   }, [slug])
 
-  const stops = useMemo(
-    () => (trail ? buildJourneyStops(trail, coords) : []),
-    [trail, coords],
-  )
+  const roads = useJourneyRoads(trail, coords)
+  const stops = roads.stopsOnRoad.length
+    ? roads.stopsOnRoad
+    : trail
+      ? buildJourneyStops(trail, coords)
+      : []
 
-  const homeKm = useMemo(
-    () => (trail ? distanceHomeToTrailKm(trail, coords) : null),
-    [trail, coords],
-  )
+  const homeKm = useMemo(() => {
+    if (!trail) return null
+    if (roads.there?.distanceKm != null) return roads.there.distanceKm
+    return distanceHomeToTrailKm(trail, coords)
+  }, [trail, coords, roads.there])
 
   if (trail === undefined) {
     return (
@@ -117,7 +122,10 @@ export function TrailDetailPage() {
           : t.journey.fromDefaultHome
 
   const distLabel = homeKm != null ? formatDistanceKm(homeKm, lang) : null
-  const driveMins = homeKm != null ? estimateDriveMinutes(homeKm) : null
+  const driveMins =
+    roads.there?.durationMin ??
+    (homeKm != null ? estimateDriveMinutes(homeKm) : null)
+  const trailPathKmLabel = formatKm(pathKm)
 
   const stopKindLabel = (kind: JourneyStopKind) => {
     switch (kind) {
@@ -168,6 +176,42 @@ export function TrailDetailPage() {
             <p className="home-distance-value muted">{t.journey.noTrailhead}</p>
           )}
         </div>
+
+        <section className="detail-section journey-paths">
+          <h2>{t.journey.pathsTitle}</h2>
+          <p className="journey-stops-hint">{t.journey.pathsHint}</p>
+          {roads.loading ? (
+            <p className="muted">{t.journey.pathsLoading}</p>
+          ) : null}
+          {!roads.loading && !roads.there ? (
+            <p className="muted">{t.journey.pathsFallback}</p>
+          ) : null}
+          <ul className="path-stats">
+            {roads.there ? (
+              <li>
+                {t.journey.pathsRoadKm(
+                  formatKm(roads.there.distanceKm),
+                  roads.there.durationMin,
+                )}
+              </li>
+            ) : null}
+            <li>{t.journey.pathsTrailKm(trailPathKmLabel)}</li>
+          </ul>
+          <JourneyOverviewMap
+            trail={trail}
+            home={roads.home}
+            roadThere={roads.there?.path ?? null}
+            roadBack={roads.back?.path ?? null}
+            stops={stops}
+            labels={{
+              map: t.journey.mapLabel,
+              roads: t.journey.legendRoads,
+              trail: t.journey.legendTrail,
+              home: t.journey.legendHome,
+              trailhead: t.journey.legendTrailhead,
+            }}
+          />
+        </section>
 
         <section className="detail-section journey-leg">
           <h2>{t.journey.thereTitle}</h2>

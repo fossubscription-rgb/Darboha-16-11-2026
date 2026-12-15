@@ -11,6 +11,7 @@ import {
   type FollowTrail,
   type LatLng,
 } from '../data/trails'
+import { useJourneyRoads } from '../hooks/useJourneyRoads'
 import { useUserLocation } from '../hooks/useUserLocation'
 import {
   bearingDegrees,
@@ -45,12 +46,52 @@ export function FollowTrailPage() {
     undefined,
   )
   const [loadError, setLoadError] = useState<string | null>(null)
+  const roads = useJourneyRoads(
+    journeyLeg ? baseTrail : null,
+    homeCoords,
+  )
 
   const trail = useMemo(() => {
     if (!baseTrail) return baseTrail
     if (!journeyLeg) return baseTrail
-    return journeyAsFollowTrail(baseTrail, homeCoords, journeyLeg)
-  }, [baseTrail, homeCoords, journeyLeg])
+    const road = journeyLeg === 'there' ? roads.there : roads.back
+    // When we have road geometry, follow the streets; stop pins snap along it.
+    const overlay = journeyAsFollowTrail(
+      baseTrail,
+      homeCoords,
+      journeyLeg,
+      road?.path,
+      road
+        ? { distanceKm: road.distanceKm, durationMin: road.durationMin }
+        : null,
+    )
+    if (roads.stopsOnRoad.length) {
+      return {
+        ...overlay,
+        waypoints: overlay.waypoints.map((wp) => {
+          const hit = roads.stopsOnRoad.find((s) => s.id === wp.id)
+          return hit ? { ...wp, lat: hit.lat, lng: hit.lng } : wp
+        }),
+        amenities: roads.stopsOnRoad.map((s) => ({
+          id: s.id,
+          lat: s.lat,
+          lng: s.lng,
+          name: s.name,
+          nameAr: s.nameAr,
+          kind: s.kind,
+          mapsUrl: s.mapsUrl,
+        })),
+      }
+    }
+    return overlay
+  }, [
+    baseTrail,
+    homeCoords,
+    journeyLeg,
+    roads.there,
+    roads.back,
+    roads.stopsOnRoad,
+  ])
 
   const [progress, setProgress] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -234,7 +275,7 @@ export function FollowTrailPage() {
         </div>
 
         <TrailFollowMap
-          key={`${trail.id}-${journeyLeg ?? 'trail'}-${homeCoords ? 'gps' : 'home'}`}
+          key={`${trail.id}-${journeyLeg ?? 'trail'}-${roads.there || roads.back ? 'roads' : 'line'}`}
           trail={trail}
           position={position}
           activeWaypoint={activeWaypoint}

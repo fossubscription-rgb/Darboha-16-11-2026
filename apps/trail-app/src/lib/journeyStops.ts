@@ -160,6 +160,9 @@ export function journeyAsFollowTrail(
   trail: FollowTrail,
   home: LatLng | null,
   leg: 'there' | 'back',
+  /** Prefer real road geometry (OSRM) when provided. */
+  roadPath?: LatLng[] | null,
+  roadMeta?: { distanceKm?: number; durationMin?: number } | null,
 ): FollowTrail {
   const origin = home ?? DEFAULT_HOME
   const trailhead = trailStart(trail) ?? trail.path[0]
@@ -171,11 +174,10 @@ export function journeyAsFollowTrail(
 
   const start = leg === 'there' ? origin : trailhead
   const end = leg === 'there' ? trailhead : origin
-  const path: LatLng[] = [
-    start,
-    ...ordered.map((s) => ({ lat: s.lat, lng: s.lng })),
-    end,
-  ]
+  const path: LatLng[] =
+    roadPath && roadPath.length > 1
+      ? roadPath
+      : [start, ...ordered.map((s) => ({ lat: s.lat, lng: s.lng })), end]
 
   const waypoints = [
     {
@@ -214,10 +216,12 @@ export function journeyAsFollowTrail(
     },
   ]
 
-  const km = haversineKm(start, end)
+  const km = roadMeta?.distanceKm ?? haversineKm(start, end)
+  const mins = roadMeta?.durationMin ?? estimateDriveMinutes(km)
+  const onRoads = Boolean(roadPath && roadPath.length > 1)
   return {
     ...trail,
-    id: `${trail.id}-journey-${leg}`,
+    id: `${trail.id}-journey-${leg}${onRoads ? '-roads' : ''}`,
     name:
       leg === 'there'
         ? `${trail.name} — getting there`
@@ -228,18 +232,26 @@ export function journeyAsFollowTrail(
         : `${trail.nameAr} — طريق العودة`,
     lengthKm: km,
     lengthLabel: `${km < 10 ? km.toFixed(1) : Math.round(km)} km`,
-    durationLabel: `~${estimateDriveMinutes(km)} min`,
-    durationLabelAr: `~${estimateDriveMinutes(km)} د`,
+    durationLabel: `~${mins} min`,
+    durationLabelAr: `~${mins} د`,
     blurb:
       leg === 'there'
-        ? 'In-app approach: home → clinics, cafés, restaurants, stores → trailhead.'
-        : 'In-app return: trailhead → stops → home.',
+        ? onRoads
+          ? 'Road approach in the app: home → stops → trailhead (OpenStreetMap roads).'
+          : 'In-app approach: home → clinics, cafés, restaurants, stores → trailhead.'
+        : onRoads
+          ? 'Road return in the app: trailhead → stops → home (OpenStreetMap roads).'
+          : 'In-app return: trailhead → stops → home.',
     blurbAr:
       leg === 'there'
-        ? 'الوصول عبر التطبيق: المنزل ← عيادات ومقاهٍ ومطاعم ومتاجر ← بداية الدرب.'
-        : 'العودة عبر التطبيق: بداية الدرب ← توقفات ← المنزل.',
+        ? onRoads
+          ? 'الوصول على الطرق عبر التطبيق: المنزل ← توقفات ← بداية الدرب (طرق OpenStreetMap).'
+          : 'الوصول عبر التطبيق: المنزل ← عيادات ومقاهٍ ومطاعم ومتاجر ← بداية الدرب.'
+        : onRoads
+          ? 'العودة على الطرق عبر التطبيق: بداية الدرب ← توقفات ← المنزل (طرق OpenStreetMap).'
+          : 'العودة عبر التطبيق: بداية الدرب ← توقفات ← المنزل.',
     path,
-    pathKind: 'ends',
+    pathKind: onRoads ? 'detailed' : 'ends',
     waypoints,
     amenities: ordered.map((s) => ({
       id: s.id,
