@@ -229,23 +229,33 @@ export function TrailDetailPage() {
         <section className="detail-section">
           <h2>{t.journey.stopsTitle}</h2>
           <p className="journey-stops-hint">{t.journey.stopsHint}</p>
+          {roads.stopsLoading ? (
+            <p className="muted">{t.journey.stopsLoading}</p>
+          ) : null}
           <ul className="journey-stops">
-            {stops.map((s) => (
-              <li key={s.id} className="journey-stop">
-                <span
-                  className={`journey-stop-kind journey-stop-kind--${s.kind}`}
-                >
-                  {stopKindLabel(s.kind)}
-                </span>
-                <div className="journey-stop-body">
-                  <strong>{lang === 'ar' ? s.nameAr : s.name}</strong>
-                  <p>
-                    {t.journey.alongWay(formatKm(s.distanceFromHomeKm))}
-                    {s.prototype ? ` · ${t.journey.prototypeStop}` : ''}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {stops.map((s) => {
+              const sourceLabel = s.prototype
+                ? t.journey.prototypeStop
+                : s.source === 'osm'
+                  ? t.journey.osmStop
+                  : t.journey.realStop
+              return (
+                <li key={s.id} className="journey-stop">
+                  <span
+                    className={`journey-stop-kind journey-stop-kind--${s.kind}`}
+                  >
+                    {stopKindLabel(s.kind)}
+                  </span>
+                  <div className="journey-stop-body">
+                    <strong>{lang === 'ar' ? s.nameAr : s.name}</strong>
+                    <p>
+                      {t.journey.alongWay(formatKm(s.distanceFromHomeKm))}
+                      {` · ${sourceLabel}`}
+                    </p>
+                  </div>
+                </li>
+              )
+            })}
           </ul>
         </section>
 

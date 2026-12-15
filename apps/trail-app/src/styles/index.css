@@ -2322,6 +2322,197 @@ html[data-theme='dark'] .settings-seg.is-active {
   text-align: center;
 }
 
+/* First-run onboarding — mobile sheet */
+.onboard {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: end center;
+  padding: 0;
+}
+
+.onboard-backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: color-mix(in srgb, var(--navy) 42%, transparent);
+  cursor: pointer;
+  animation: onboard-fade 0.35s ease both;
+}
+
+.onboard-sheet {
+  position: relative;
+  z-index: 1;
+  width: min(26rem, 100%);
+  max-height: min(88dvh, 36rem);
+  margin: 0;
+  padding: 1.15rem 1.2rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.35rem 1.35rem 0 0;
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--sky) 35%, var(--white)) 0%,
+      var(--white) 42%,
+      color-mix(in srgb, var(--sand) 14%, var(--white)) 100%
+    );
+  border: 1px solid color-mix(in srgb, var(--navy) 10%, transparent);
+  border-bottom: 0;
+  box-shadow: 0 -18px 48px rgba(38, 70, 83, 0.22);
+  display: grid;
+  gap: 0.85rem;
+  animation: onboard-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  overflow: hidden;
+}
+
+.onboard-glow {
+  pointer-events: none;
+  position: absolute;
+  inset: auto -20% -35% -20%;
+  height: 55%;
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, var(--turquoise) 28%, transparent),
+    transparent 70%
+  );
+}
+
+.onboard-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.onboard-brand {
+  margin: 0;
+  font-family: Syne, Cairo, sans-serif;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.02em;
+  color: var(--navy);
+}
+
+.onboard-skip {
+  border: 0;
+  background: transparent;
+  color: var(--stone);
+  font-weight: 650;
+  font-size: 0.88rem;
+  padding: 0.35rem 0.45rem;
+  cursor: pointer;
+}
+
+.onboard-slide {
+  position: relative;
+  min-height: 8.5rem;
+  animation: onboard-slide 0.32s ease both;
+}
+
+.onboard-step {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--turquoise);
+}
+
+.onboard-slide h2 {
+  font-size: clamp(1.35rem, 5.5vw, 1.7rem);
+  margin: 0 0 0.55rem;
+}
+
+.onboard-slide p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--navy) 78%, white);
+}
+
+.onboard-dots {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.onboard-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  border: 0;
+  padding: 0;
+  background: color-mix(in srgb, var(--navy) 18%, transparent);
+  cursor: pointer;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.onboard-dot.is-active {
+  width: 1.15rem;
+  background: var(--turquoise);
+}
+
+.onboard-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.settings-link-row--btn {
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: var(--grey);
+  border: 1px solid color-mix(in srgb, var(--navy) 8%, transparent);
+}
+
+@keyframes onboard-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes onboard-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes onboard-slide {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html[data-theme='dark'] .onboard-sheet {
+  background:
+    linear-gradient(
+      165deg,
+      color-mix(in srgb, var(--sky) 55%, #15252c) 0%,
+      #15252c 48%,
+      color-mix(in srgb, var(--sand) 12%, #15252c) 100%
+    );
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trail-card,
   .trail-row,
@@ -2334,7 +2525,11 @@ html[data-theme='dark'] .settings-seg.is-active {
   .progress-bar > span,
   .brand-logo--hero,
   .brand-motto,
-  .settings-toggle-knob {
+  .settings-toggle-knob,
+  .onboard-backdrop,
+  .onboard-sheet,
+  .onboard-slide,
+  .onboard-dot {
     transition: none;
     animation: none !important;
   }

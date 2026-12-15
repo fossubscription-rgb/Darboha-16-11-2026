@@ -56,7 +56,7 @@ export function FollowTrailPage() {
     if (!journeyLeg) return baseTrail
     const road = journeyLeg === 'there' ? roads.there : roads.back
     // When we have road geometry, follow the streets; stop pins snap along it.
-    const overlay = journeyAsFollowTrail(
+    return journeyAsFollowTrail(
       baseTrail,
       homeCoords,
       journeyLeg,
@@ -64,26 +64,8 @@ export function FollowTrailPage() {
       road
         ? { distanceKm: road.distanceKm, durationMin: road.durationMin }
         : null,
+      roads.stopsOnRoad.length ? roads.stopsOnRoad : null,
     )
-    if (roads.stopsOnRoad.length) {
-      return {
-        ...overlay,
-        waypoints: overlay.waypoints.map((wp) => {
-          const hit = roads.stopsOnRoad.find((s) => s.id === wp.id)
-          return hit ? { ...wp, lat: hit.lat, lng: hit.lng } : wp
-        }),
-        amenities: roads.stopsOnRoad.map((s) => ({
-          id: s.id,
-          lat: s.lat,
-          lng: s.lng,
-          name: s.name,
-          nameAr: s.nameAr,
-          kind: s.kind,
-          mapsUrl: s.mapsUrl,
-        })),
-      }
-    }
-    return overlay
   }, [
     baseTrail,
     homeCoords,

@@ -92,6 +92,25 @@ export type AppCopy = {
     legendTrail: string
     legendHome: string
     legendTrailhead: string
+    stopsLoading: string
+    realStop: string
+    osmStop: string
+  }
+  onboarding: {
+    skip: string
+    next: string
+    back: string
+    done: string
+    dots: string
+    stepOf: (n: number, total: number) => string
+    slide1Title: string
+    slide1Body: string
+    slide2Title: string
+    slide2Body: string
+    slide3Title: string
+    slide3Body: string
+    slide4Title: string
+    slide4Body: string
   }
   library: {
     lede: string
@@ -134,6 +153,7 @@ export type AppCopy = {
     buildNoteValue: string
     signOut: string
     signOutStub: string
+    replayOnboarding: string
   }
   tripType: Record<'hike' | 'wadi' | 'coast', string>
   catalog: {
@@ -273,7 +293,8 @@ export const copy: Record<Lang, AppCopy> = {
       guideBack: 'Guide me back',
       startTrail: 'Start the trail',
       stopsTitle: 'On the way',
-      stopsHint: 'Clinics, cafés, restaurants, and stores along the approach.',
+      stopsHint:
+        'Real clinics, cafés, restaurants, and stores when we have them — samples only as a last resort.',
       stopClinic: 'Clinic',
       stopRestaurant: 'Restaurant',
       stopCafe: 'Café',
@@ -300,6 +321,29 @@ export const copy: Record<Lang, AppCopy> = {
       legendTrail: 'Trail path',
       legendHome: 'Home',
       legendTrailhead: 'Trailhead',
+      stopsLoading: 'Looking up real stops nearby…',
+      realStop: 'Place stop',
+      osmStop: 'OpenStreetMap',
+    },
+    onboarding: {
+      skip: 'Skip',
+      next: 'Next',
+      back: 'Back',
+      done: 'Got it',
+      dots: 'Onboarding steps',
+      stepOf: (n, total) => `${n} / ${total}`,
+      slide1Title: 'The whole journey',
+      slide1Body:
+        'Darboha Trail is not trail-only. See the trip from home → useful stops → trailhead, then the path, then the way back.',
+      slide2Title: 'Find the right trip',
+      slide2Body:
+        'Home shows Best now. Filters (difficulty, season, trip type) stay tucked top-right until you need them.',
+      slide3Title: 'Save · Trail · More',
+      slide3Body:
+        'On a journey page, the sticky footer saves favorites, jumps into the trail, or opens More for guide-there / guide-back.',
+      slide4Title: 'Follow on the map',
+      slide4Body:
+        'Open Guide me there, Start the trail, or Guide me back. Walk along roads and the trail with map follow — no Google Navigation billing.',
     },
     library: {
       lede: 'Favorites and trips you’ve already done — saved here once accounts ship.',
@@ -345,6 +389,7 @@ export const copy: Record<Lang, AppCopy> = {
       buildNoteValue: 'Private prototype — not marketing tip-deploy',
       signOut: 'Sign out',
       signOutStub: 'No signed-in session yet — guest mode stays on.',
+      replayOnboarding: 'Replay intro',
     },
     tripType: {
       hike: 'Hike',
@@ -513,7 +558,8 @@ export const copy: Record<Lang, AppCopy> = {
       guideBack: 'أرشدني للعودة',
       startTrail: 'ابدأ الدرب',
       stopsTitle: 'في الطريق',
-      stopsHint: 'عيادات ومقاهٍ ومطاعم ومتاجر على مسار الوصول.',
+      stopsHint:
+        'عيادات ومقاهٍ ومطاعم ومتاجر حقيقية عند توفرها — العيّنات فقط كحل أخير.',
       stopClinic: 'عيادة',
       stopRestaurant: 'مطعم',
       stopCafe: 'مقهى',
@@ -540,6 +586,29 @@ export const copy: Record<Lang, AppCopy> = {
       legendTrail: 'مسار الدرب',
       legendHome: 'المنزل',
       legendTrailhead: 'بداية الدرب',
+      stopsLoading: 'جارٍ البحث عن توقفات حقيقية قريبة…',
+      realStop: 'توقف المكان',
+      osmStop: 'OpenStreetMap',
+    },
+    onboarding: {
+      skip: 'تخطّي',
+      next: 'التالي',
+      back: 'رجوع',
+      done: 'حسناً',
+      dots: 'خطوات التعريف',
+      stepOf: (n, total) => `${n} / ${total}`,
+      slide1Title: 'الرحلة كاملة',
+      slide1Body:
+        'درب داربوها ليس الدرب فقط. ترى الرحلة من المنزل ← توقفات مفيدة ← بداية الدرب، ثم المسار، ثم طريق العودة.',
+      slide2Title: 'اعثر على الرحلة المناسبة',
+      slide2Body:
+        'الرئيسية تعرض الأفضل الآن. المرشّحات (الصعوبة والموسم ونوع الرحلة) تبقى أعلى اليمين حتى تحتاجها.',
+      slide3Title: 'حفظ · الدرب · المزيد',
+      slide3Body:
+        'في صفحة الرحلة، الشريط السفلي يحفظ المفضّلات، يدخل الدرب، أو يفتح المزيد لإرشاد الذهاب / العودة.',
+      slide4Title: 'تابع على الخريطة',
+      slide4Body:
+        'افتح أرشدني إليه، أو ابدأ الدرب، أو أرشدني للعودة. امشِ على الطرق والدرب مع التتبّع — دون فوترة Google Navigation.',
     },
     library: {
       lede: 'المفضّلات والرحلات التي أنهيتها — تُحفظ هنا عند توفر الحسابات.',
@@ -583,6 +652,7 @@ export const copy: Record<Lang, AppCopy> = {
       buildNoteValue: 'نموذج خاص — ليس نشراً تسويقياً',
       signOut: 'تسجيل الخروج',
       signOutStub: 'لا جلسة مسجّلة بعد — يبقى وضع الضيف.',
+      replayOnboarding: 'إعادة التعريف',
     },
     tripType: {
       hike: 'مشي',

@@ -17,6 +17,8 @@ export type JourneyStop = {
   distanceFromHomeKm: number
   /** Synthesized for the prototype when live amenity data is thin. */
   prototype: boolean
+  /** Where the pin came from when not a sample. */
+  source?: 'place' | 'osm'
   mapsUrl?: string
 }
 
@@ -26,10 +28,38 @@ export type JourneyLeg = 'there' | 'back' | 'trail'
 export const DEFAULT_HOME: LatLng = { lat: 23.615, lng: 58.49 }
 
 const KIND_ALIASES: Record<JourneyStopKind, RegExp> = {
-  clinic: /\b(clinic|hospital|medical|pharmacy|صيدل|عياد|مستشفى|طبي)\b/i,
-  restaurant: /\b(restaurant|dining|food|مطعم|مأكول)\b/i,
-  cafe: /\b(cafe|café|coffee|مقهى|قهوة)\b/i,
-  store: /\b(store|shop|market|mall|supermarket|متجر|سوق|مول)\b/i,
+  clinic:
+    /\b(clinic|hospital|medical|pharmacy|doctor|dentist|health|صيدل|عياد|مستشفى|طبي|صحة)\b/i,
+  restaurant:
+    /\b(restaurant|dining|food|fast[_\s-]?food|مطعم|مأكول|طعام)\b/i,
+  cafe: /\b(cafe|café|coffee|bakery|مقهى|قهوة|مخبز)\b/i,
+  store:
+    /\b(store|shop|market|mall|supermarket|convenience|grocery|متجر|سوق|مول|بقالة)\b/i,
+}
+
+/** Exact OSM / admin kind tags → journey category. */
+const KIND_EXACT: Record<string, JourneyStopKind> = {
+  clinic: 'clinic',
+  hospital: 'clinic',
+  pharmacy: 'clinic',
+  doctors: 'clinic',
+  dentist: 'clinic',
+  medical: 'clinic',
+  cafe: 'cafe',
+  café: 'cafe',
+  coffee: 'cafe',
+  bakery: 'cafe',
+  restaurant: 'restaurant',
+  fast_food: 'restaurant',
+  food_court: 'restaurant',
+  dining: 'restaurant',
+  store: 'store',
+  shop: 'store',
+  supermarket: 'store',
+  convenience: 'store',
+  mall: 'store',
+  market: 'store',
+  department_store: 'store',
 }
 
 const PROTOTYPE_STOPS: Array<{
@@ -64,6 +94,9 @@ const PROTOTYPE_STOPS: Array<{
   },
 ]
 
+const MAX_PER_KIND = 3
+const MAX_TOTAL = 10
+
 function lerpLatLng(a: LatLng, b: LatLng, t: number): LatLng {
   return {
     lat: a.lat + (b.lat - a.lat) * t,
@@ -72,25 +105,46 @@ function lerpLatLng(a: LatLng, b: LatLng, t: number): LatLng {
 }
 
 export function normalizeAmenityKind(kind: string): JourneyStopKind | null {
-  const raw = kind.trim()
+  const raw = kind.trim().toLowerCase()
+  if (!raw) return null
+  if (KIND_EXACT[raw]) return KIND_EXACT[raw]
+  // strip punctuation for alias match
+  const spaced = raw.replace(/[_-]+/g, ' ')
   for (const [key, re] of Object.entries(KIND_ALIASES) as [
     JourneyStopKind,
     RegExp,
   ][]) {
-    if (re.test(raw) || re.test(kind)) return key
+    if (re.test(spaced) || re.test(kind)) return key
   }
   return null
+}
+
+function alongFraction(home: LatLng, trailhead: LatLng, pt: LatLng): number {
+  const total = Math.max(haversineKm(home, trailhead), 0.001)
+  // Project onto home→trailhead for a stable 0–1, not just distance from home
+  const ax = home.lng
+  const ay = home.lat
+  const bx = trailhead.lng
+  const by = trailhead.lat
+  const dx = bx - ax
+  const dy = by - ay
+  const denom = dx * dx + dy * dy
+  if (denom <= 0) return Math.min(1, Math.max(0, haversineKm(home, pt) / total))
+  const t = ((pt.lng - ax) * dx + (pt.lat - ay) * dy) / denom
+  return Math.min(1, Math.max(0, t))
 }
 
 function fromAmenity(
   a: TrailAmenity,
   home: LatLng,
   trailhead: LatLng,
+  source: 'place' | 'osm',
 ): JourneyStop | null {
-  const kind = normalizeAmenityKind(a.kind) || normalizeAmenityKind(a.name)
+  const kind =
+    normalizeAmenityKind(a.kind) ||
+    normalizeAmenityKind(a.name) ||
+    normalizeAmenityKind(a.nameAr || '')
   if (!kind) return null
-  const total = Math.max(haversineKm(home, trailhead), 0.001)
-  const along = Math.min(1, Math.max(0, haversineKm(home, a) / total))
   return {
     id: a.id,
     kind,
@@ -98,46 +152,89 @@ function fromAmenity(
     nameAr: a.nameAr || a.name,
     lat: a.lat,
     lng: a.lng,
-    along,
+    along: alongFraction(home, trailhead, a),
     distanceFromHomeKm: haversineKm(home, a),
     prototype: false,
+    source,
     mapsUrl: a.mapsUrl,
   }
 }
 
-/** Build journey stops between home and the trailhead (prototype-filled). */
+function nearDuplicate(a: JourneyStop, b: JourneyStop): boolean {
+  if (a.kind !== b.kind) return false
+  if (haversineKm(a, b) < 0.12) return true
+  const na = a.name.trim().toLowerCase()
+  const nb = b.name.trim().toLowerCase()
+  return Boolean(na && nb && na === nb && haversineKm(a, b) < 0.6)
+}
+
+function capByKind(stops: JourneyStop[]): JourneyStop[] {
+  const counts: Partial<Record<JourneyStopKind, number>> = {}
+  const out: JourneyStop[] = []
+  for (const s of stops) {
+    const n = counts[s.kind] ?? 0
+    if (n >= MAX_PER_KIND) continue
+    counts[s.kind] = n + 1
+    out.push(s)
+    if (out.length >= MAX_TOTAL) break
+  }
+  return out
+}
+
+export type BuildJourneyStopsOptions = {
+  /** Extra real POIs (e.g. Overpass along the corridor). */
+  extraAmenities?: TrailAmenity[]
+  /** When false, skip synthesized sample pins. Default true. */
+  allowPrototype?: boolean
+}
+
+/** Build journey stops between home and the trailhead. */
 export function buildJourneyStops(
   trail: FollowTrail,
   home: LatLng | null,
+  options: BuildJourneyStopsOptions = {},
 ): JourneyStop[] {
   const origin = home ?? DEFAULT_HOME
   const trailhead = trailStart(trail)
   if (!trailhead) return []
 
-  const fromLive = trail.amenities
-    .map((a) => fromAmenity(a, origin, trailhead))
+  const { extraAmenities = [], allowPrototype = true } = options
+
+  const fromPlace = trail.amenities
+    .map((a) => fromAmenity(a, origin, trailhead, 'place'))
     .filter((s): s is JourneyStop => Boolean(s))
-    .sort((a, b) => a.along - b.along)
 
-  const have = new Set(fromLive.map((s) => s.kind))
-  const synthesized: JourneyStop[] = PROTOTYPE_STOPS.filter(
-    (p) => !have.has(p.kind),
-  ).map((p) => {
-    const pt = lerpLatLng(origin, trailhead, p.along)
-    return {
-      id: `proto-${p.kind}`,
-      kind: p.kind,
-      name: p.name,
-      nameAr: p.nameAr,
-      lat: pt.lat,
-      lng: pt.lng,
-      along: p.along,
-      distanceFromHomeKm: haversineKm(origin, pt),
-      prototype: true,
-    }
-  })
+  const fromOsm = extraAmenities
+    .map((a) => fromAmenity(a, origin, trailhead, 'osm'))
+    .filter((s): s is JourneyStop => Boolean(s))
 
-  return [...fromLive, ...synthesized].sort((a, b) => a.along - b.along)
+  const merged: JourneyStop[] = []
+  for (const s of [...fromPlace, ...fromOsm]) {
+    if (merged.some((m) => nearDuplicate(m, s))) continue
+    merged.push(s)
+  }
+  merged.sort((a, b) => a.along - b.along)
+
+  const have = new Set(merged.map((s) => s.kind))
+  const synthesized: JourneyStop[] =
+    allowPrototype
+      ? PROTOTYPE_STOPS.filter((p) => !have.has(p.kind)).map((p) => {
+          const pt = lerpLatLng(origin, trailhead, p.along)
+          return {
+            id: `proto-${p.kind}`,
+            kind: p.kind,
+            name: p.name,
+            nameAr: p.nameAr,
+            lat: pt.lat,
+            lng: pt.lng,
+            along: p.along,
+            distanceFromHomeKm: haversineKm(origin, pt),
+            prototype: true,
+          }
+        })
+      : []
+
+  return capByKind([...merged, ...synthesized].sort((a, b) => a.along - b.along))
 }
 
 export function distanceHomeToTrailKm(
@@ -163,10 +260,11 @@ export function journeyAsFollowTrail(
   /** Prefer real road geometry (OSRM) when provided. */
   roadPath?: LatLng[] | null,
   roadMeta?: { distanceKm?: number; durationMin?: number } | null,
+  stopsOverride?: JourneyStop[] | null,
 ): FollowTrail {
   const origin = home ?? DEFAULT_HOME
   const trailhead = trailStart(trail) ?? trail.path[0]
-  const stops = buildJourneyStops(trail, home)
+  const stops = stopsOverride ?? buildJourneyStops(trail, home)
   const ordered =
     leg === 'there'
       ? stops
