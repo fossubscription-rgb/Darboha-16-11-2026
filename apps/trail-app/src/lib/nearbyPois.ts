@@ -140,7 +140,9 @@ function parseElements(
       tags.name ||
       tags['name:ar'] ||
       tags.brand ||
-      kind
+      ''
+    // Skip unnamed POIs — prefer real storefront labels on the phone list
+    if (!String(name).trim()) continue
     const nameAr = tags['name:ar'] || tags.name || name
     const osmId = `${el.type || 'node'}/${el.id ?? `${lat},${lng}`}`
     const amenity: TrailAmenity = {
