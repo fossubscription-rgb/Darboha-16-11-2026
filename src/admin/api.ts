@@ -80,6 +80,18 @@ type PlaceRow = {
         updated_at: string | null
       }[]
     | null
+  place_safety_notes?:
+    | {
+        notes_en: string
+        notes_ar: string
+        updated_at: string | null
+      }
+    | {
+        notes_en: string
+        notes_ar: string
+        updated_at: string | null
+      }[]
+    | null
   place_safety?:
     | {
         hazards: string
@@ -167,6 +179,10 @@ function mapPlace(row: PlaceRow): Place {
   const owner = Array.isArray(ownerRaw) ? ownerRaw[0] : ownerRaw
   const notesRaw = row.place_da_notes
   const daNotes = Array.isArray(notesRaw) ? notesRaw[0] : notesRaw
+  const safetyNotesRaw = row.place_safety_notes
+  const safetyRoleNotes = Array.isArray(safetyNotesRaw)
+    ? safetyNotesRaw[0]
+    : safetyNotesRaw
   return {
     id: row.id,
     createdBy: row.created_by,
@@ -216,6 +232,9 @@ function mapPlace(row: PlaceRow): Place {
     daNotesEn: daNotes?.notes_en ?? '',
     daNotesAr: daNotes?.notes_ar ?? '',
     daNotesUpdatedAt: daNotes?.updated_at ?? null,
+    safetyRoleNotesEn: safetyRoleNotes?.notes_en ?? '',
+    safetyRoleNotesAr: safetyRoleNotes?.notes_ar ?? '',
+    safetyRoleNotesUpdatedAt: safetyRoleNotes?.updated_at ?? null,
     safety: {
       hazards: safety?.hazards ?? '',
       heat: safety?.heat ?? '',
@@ -396,7 +415,8 @@ export async function fetchAdminBundle(
        access_notes_en, access_notes_ar, trailhead_notes_en, trailhead_notes_ar, photos, updated_at,
        team_roles!places_created_by_fkey(display_name, role_key),
        place_safety(*),
-       place_da_notes(notes_en, notes_ar, updated_at)`,
+       place_da_notes(notes_en, notes_ar, updated_at),
+       place_safety_notes(notes_en, notes_ar, updated_at)`,
     )
     .order('updated_at', { ascending: false })
 
@@ -584,6 +604,26 @@ export async function upsertPlaceDaNotesApi(
   })
   if (error) {
     throw new Error(apiErrorMessage(error, 'Notes save failed'))
+  }
+}
+
+/** CEO / Safety bilingual notes for the Safety role (admin-only). */
+export async function upsertPlaceSafetyNotesApi(
+  placeId: string,
+  notesEn: string,
+  notesAr: string,
+  actorId: string,
+) {
+  const client = requireClient()
+  const { error } = await client.from('place_safety_notes').upsert({
+    place_id: placeId,
+    notes_en: notesEn,
+    notes_ar: notesAr,
+    updated_by: actorId,
+    updated_at: new Date().toISOString(),
+  })
+  if (error) {
+    throw new Error(apiErrorMessage(error, 'Safety notes save failed'))
   }
 }
 
