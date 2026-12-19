@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  '1cba26073de660c7866fc4e34d2410ab7f9107d0'
+  '0c32463b0fdfe75b27c1d39c5dd12e60a0b940df'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -64,6 +64,7 @@ async function main() {
     'site/index.html',
     'site/robots.txt',
     'site/sitemap.xml',
+    'site/googledfabf8858688ea2d.html',
     'site/favicon.svg',
     'site/favicon.ico',
     'site/favicon.png',
@@ -93,6 +94,7 @@ async function main() {
     ['site/index.html', 'index.html'],
     ['site/robots.txt', 'robots.txt'],
     ['site/sitemap.xml', 'sitemap.xml'],
+    ['site/googledfabf8858688ea2d.html', 'googledfabf8858688ea2d.html'],
     ['site/favicon.svg', 'favicon.svg'],
     ['site/favicon.ico', 'favicon.ico'],
     ['site/favicon.png', 'favicon.png'],
