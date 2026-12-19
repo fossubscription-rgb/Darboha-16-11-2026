@@ -79,6 +79,7 @@ function buildXml(places) {
   const marketing = [
     staticPageBlock('/Healthandsafety', '0.85'),
     staticPageBlock('/Howitworks', '0.85'),
+    staticPageBlock('/Roadmap', '0.8'),
   ]
 
   const placeBlocks = places.map((place) => {

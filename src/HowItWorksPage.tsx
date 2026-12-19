@@ -136,6 +136,7 @@ const copy = {
     },
     footHome: 'Home',
     footSafe: 'Health & Safety',
+    footRoad: 'Roadmap',
     footWait: 'Waitlist',
   },
   ar: {
@@ -259,6 +260,7 @@ const copy = {
     },
     footHome: 'الرئيسية',
     footSafe: 'الصحة والسلامة',
+    footRoad: 'خارطة الطريق',
     footWait: 'قائمة الانتظار',
   },
 } as const
@@ -283,6 +285,7 @@ export default function HowItWorksPage() {
   const homeTo = lang === 'ar' ? '/?lang=ar' : '/?lang=en'
   const safetyTo =
     lang === 'ar' ? '/Healthandsafety?lang=ar' : '/Healthandsafety?lang=en'
+  const roadmapTo = lang === 'ar' ? '/Roadmap?lang=ar' : '/Roadmap?lang=en'
   const waitTo = lang === 'ar' ? '/?lang=ar#waitlist' : '/?lang=en#waitlist'
 
   useEffect(() => {
@@ -488,6 +491,7 @@ export default function HowItWorksPage() {
         <div className="msp-footer-links">
           <Link to={homeTo}>{t.footHome}</Link>
           <Link to={safetyTo}>{t.footSafe}</Link>
+          <Link to={roadmapTo}>{t.footRoad}</Link>
           <Link to={waitTo}>{t.footWait}</Link>
         </div>
       </footer>

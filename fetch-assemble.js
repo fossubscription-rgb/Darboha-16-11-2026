@@ -15,7 +15,7 @@ const REPO = 'Darboha-16-11-2026'
 const REF =
   process.env.DARBOHA_TIP_SHA ||
   process.env.VERCEL_GIT_COMMIT_SHA ||
-  '116d9c03e2cbb96815fd9a92d33f3a10f6dd1d84'
+  '1cba26073de660c7866fc4e34d2410ab7f9107d0'
 const LIVE = 'https://darboha.vercel.app'
 const RAW = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${REF}`
 
@@ -72,9 +72,9 @@ async function main() {
     'site/favicon-192.png',
     'site/apple-touch-icon.png',
     'site/vercel.json',
-    'site/assets/index-kbcLf5fs.js',
-    'site/assets/index-L4KrDR8k.css',
-    'site/assets/AdminApp-BsmZbyKy.js',
+    'site/assets/index-Bw7xuNbp.js',
+    'site/assets/index-BwHU2GL3.css',
+    'site/assets/AdminApp-CzuU6We3.js',
     'site/assets/AdminApp-DJHyCo4N.css',
     'site/branding/darboha-logo-dark.svg',
     'site/branding/darboha-logo-light.svg',
@@ -101,9 +101,9 @@ async function main() {
     ['site/favicon-192.png', 'favicon-192.png'],
     ['site/apple-touch-icon.png', 'apple-touch-icon.png'],
     ['site/vercel.json', 'vercel.json'],
-    ['site/assets/index-kbcLf5fs.js', 'assets/index-kbcLf5fs.js'],
-    ['site/assets/index-L4KrDR8k.css', 'assets/index-L4KrDR8k.css'],
-    ['site/assets/AdminApp-BsmZbyKy.js', 'assets/AdminApp-BsmZbyKy.js'],
+    ['site/assets/index-Bw7xuNbp.js', 'assets/index-Bw7xuNbp.js'],
+    ['site/assets/index-BwHU2GL3.css', 'assets/index-BwHU2GL3.css'],
+    ['site/assets/AdminApp-CzuU6We3.js', 'assets/AdminApp-CzuU6We3.js'],
     ['site/assets/AdminApp-DJHyCo4N.css', 'assets/AdminApp-DJHyCo4N.css'],
     ['site/branding/darboha-logo-dark.svg', 'branding/darboha-logo-dark.svg'],
     ['site/branding/darboha-logo-light.svg', 'branding/darboha-logo-light.svg'],

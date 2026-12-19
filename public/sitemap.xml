@@ -64,6 +64,26 @@
     <priority>0.85</priority>
   </url>
   <url>
+    <loc>https://darboha.vercel.app/Roadmap</loc>
+    <xhtml:link
+      rel="alternate"
+      hreflang="en"
+      href="https://darboha.vercel.app/Roadmap?lang=en"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="ar"
+      href="https://darboha.vercel.app/Roadmap?lang=ar"
+    />
+    <xhtml:link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://darboha.vercel.app/Roadmap"
+    />
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://darboha.vercel.app/places/experience-oman-ironman-oman-muscat</loc>
     <xhtml:link
       rel="alternate"

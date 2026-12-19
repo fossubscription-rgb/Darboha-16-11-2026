@@ -6,6 +6,7 @@ import HealthAndSafetyPage from './HealthAndSafetyPage'
 import HowItWorksPage from './HowItWorksPage'
 import NotFoundPage from './NotFoundPage'
 import PlacePage from './PlacePage'
+import RoadmapPage from './RoadmapPage'
 import TapPage from './TapPage'
 import { type Lang } from './i18n'
 import { readLangFromUrl } from './seo'
@@ -83,6 +84,8 @@ export default function RootApp() {
           path="/HowItWorks"
           element={<Navigate to="/Howitworks" replace />}
         />
+        <Route path="/Roadmap" element={<RoadmapPage />} />
+        <Route path="/roadmap" element={<Navigate to="/Roadmap" replace />} />
         <Route path="/branding" element={<BrandingRoute />} />
         <Route
           path="/admin/*"

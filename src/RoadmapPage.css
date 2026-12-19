@@ -1,0 +1,209 @@
+/* /Roadmap board — extends MarketingSubpage */
+
+.rm-page .rm-main {
+  max-width: 1180px;
+}
+
+.rm-motto {
+  margin: 1rem 0 0;
+  font-family: Syne, Cairo, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--navy, #264653) 72%, white);
+  animation: msp-rise 0.8s ease 0.12s both;
+}
+
+.rm-page[data-lang='ar'] .rm-motto {
+  font-family: Cairo, Syne, sans-serif;
+}
+
+.rm-board {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 1.1rem;
+  margin: 0.5rem 0 1.5rem;
+  align-items: start;
+}
+
+.rm-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  padding: 0.15rem 0 0.35rem;
+  opacity: 0;
+  transform: translateY(16px);
+  animation: msp-rise 0.7s ease forwards;
+}
+
+.rm-col--planned {
+  animation-delay: 0.05s;
+}
+.rm-col--building {
+  animation-delay: 0.12s;
+}
+.rm-col--testing {
+  animation-delay: 0.18s;
+}
+.rm-col--others {
+  animation-delay: 0.24s;
+}
+
+.rm-col-head h2 {
+  font-family: Syne, Cairo, sans-serif;
+  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
+  color: var(--navy, #264653);
+}
+
+.rm-col-head p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--navy, #264653) 72%, white);
+}
+
+.rm-col--planned .rm-col-head h2 {
+  border-inline-start: 3px solid var(--sand, #e9c46a);
+  padding-inline-start: 0.55rem;
+}
+
+.rm-col--building .rm-col-head h2 {
+  border-inline-start: 3px solid var(--turquoise, #2a9d8f);
+  padding-inline-start: 0.55rem;
+}
+
+.rm-col--testing .rm-col-head h2 {
+  border-inline-start: 3px solid var(--sky, #a8dadc);
+  padding-inline-start: 0.55rem;
+}
+
+.rm-col--others .rm-col-head h2 {
+  border-inline-start: 3px solid color-mix(in srgb, var(--navy, #264653) 55%, white);
+  padding-inline-start: 0.55rem;
+}
+
+.rm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.rm-item {
+  padding: 0.75rem 0.8rem 0.8rem;
+  background: color-mix(in srgb, var(--grey, #f5f5f5) 70%, white);
+  border-inline-start: 3px solid color-mix(in srgb, var(--navy, #264653) 18%, transparent);
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.rm-col--planned .rm-item {
+  border-inline-start-color: color-mix(in srgb, var(--sand, #e9c46a) 85%, transparent);
+  background: color-mix(in srgb, var(--sand, #e9c46a) 12%, white);
+}
+
+.rm-col--building .rm-item {
+  border-inline-start-color: var(--turquoise, #2a9d8f);
+  background: color-mix(in srgb, var(--turquoise, #2a9d8f) 10%, white);
+}
+
+.rm-col--testing .rm-item {
+  border-inline-start-color: var(--sky, #a8dadc);
+  background: color-mix(in srgb, var(--sky, #a8dadc) 28%, white);
+}
+
+.rm-item:hover {
+  transform: translateY(-1px);
+}
+
+.rm-item h3 {
+  font-family: Syne, Cairo, sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: -0.015em;
+  margin: 0 0 0.28rem;
+  color: var(--navy, #264653);
+}
+
+.rm-page[data-lang='ar'] .rm-item h3 {
+  font-family: Cairo, Syne, sans-serif;
+}
+
+.rm-item p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--navy, #264653) 82%, white);
+}
+
+.rm-item-link {
+  display: inline-block;
+  margin-top: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--turquoise, #2a9d8f);
+  text-decoration: none;
+}
+
+.rm-item-link:hover,
+.rm-item-link:focus-visible {
+  text-decoration: underline;
+  outline: none;
+}
+
+.rm-other-groups {
+  display: grid;
+  gap: 1rem;
+}
+
+.rm-group-title {
+  font-family: Syne, Cairo, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin: 0 0 0.45rem;
+  color: color-mix(in srgb, var(--navy, #264653) 70%, white);
+}
+
+.rm-group--shipped .rm-item {
+  border-inline-start-color: var(--turquoise, #2a9d8f);
+  background: color-mix(in srgb, var(--turquoise, #2a9d8f) 8%, white);
+}
+
+.rm-group--blocked .rm-item {
+  border-inline-start-color: color-mix(in srgb, var(--navy, #264653) 55%, #a8dadc);
+  background: color-mix(in srgb, var(--navy, #264653) 6%, white);
+}
+
+.rm-group--later .rm-item {
+  border-inline-start-color: var(--sand, #e9c46a);
+  background: color-mix(in srgb, var(--grey, #f5f5f5) 80%, white);
+}
+
+@media (max-width: 1100px) {
+  .rm-board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .rm-board {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .rm-col {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--navy, #264653) 10%, transparent);
+  }
+
+  .rm-col--others {
+    border-bottom: 0;
+  }
+}

@@ -560,6 +560,11 @@ function App() {
             >
               {t.nav.how}
             </Link>
+            <Link
+              to={lang === 'ar' ? '/Roadmap?lang=ar' : '/Roadmap?lang=en'}
+            >
+              {t.nav.roadmap}
+            </Link>
             <a href="#waitlist">{t.nav.join}</a>
           </div>
           <p className="footer-note">{t.footer.note}</p>
