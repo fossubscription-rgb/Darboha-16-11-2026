@@ -210,7 +210,16 @@ export function SchoolNotify() {
                 </table>
               </div>
             </section>
-            <History jobs={jobs.slice(0, 5)} onCancel={() => undefined} onResend={() => undefined} />
+            <History
+              jobs={jobs.slice(0, 5)}
+              onCancel={(id) => run(async () => { await api("cancel", { id }); await load(); setNotice("Queued message canceled."); })}
+              onResend={(id) => run(async () => {
+                await api("resend", { id });
+                const next = await load();
+                const job = next.jobs.find((item) => item.id === id);
+                setNotice(job ? `Resend recorded as ${job.state}.` : "Resend finished.");
+              })}
+            />
           </>
         ) : null}
 
@@ -390,8 +399,13 @@ export function SchoolNotify() {
             <p className="muted">Submitted via linked device and Accepted by API mean WhatsApp returned a message ID. That is not delivery or read confirmation. Failed or Pending notices were not recorded as sent. Successful sends are never simulated.</p>
             <History
               jobs={jobs}
-              onCancel={(id) => run(async () => { await api("cancel", { id }); await load(); })}
-              onResend={(id) => run(async () => { await api("resend", { id }); await load(); })}
+              onCancel={(id) => run(async () => { await api("cancel", { id }); await load(); setNotice("Queued message canceled."); })}
+              onResend={(id) => run(async () => {
+                await api("resend", { id });
+                const next = await load();
+                const job = next.jobs.find((item) => item.id === id);
+                setNotice(job ? `Resend recorded as ${job.state}.` : "Resend finished.");
+              })}
             />
           </section>
         ) : null}
