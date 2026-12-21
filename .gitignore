@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.pglite/
+.env
+.env.*
+*.log
+.DS_Store
+tsconfig.tsbuildinfo
+.wa-session/
+.wa-temporary/
+whatsapp-helper.log
