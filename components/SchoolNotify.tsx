@@ -74,7 +74,8 @@ export function SchoolNotify() {
     excluded: { id: string; reason: string }[];
   } | null>(null);
   const [audience, setAudience] = useState<Record<string, unknown> | null>(null);
-  const [wa, setWa] = useState("Checking connection…");
+  const [wa, setWa] = useState<{ status: string; detail?: string; qr?: string; code?: string; phone?: string; progress?: number; transport?: string; apiReady?: boolean }>({ status: "Checking connection…" });
+  const [pairPhone, setPairPhone] = useState(false);
 
   async function load() {
     const next = await api<State>("state");
@@ -87,12 +88,11 @@ export function SchoolNotify() {
   }, []);
 
   useEffect(() => {
-    if (page !== 6) return;
-    const tick = () => api<{ status: string; detail?: string }>("wa-status").then((item) => setWa(`${item.status}${item.detail ? ` · ${item.detail}` : ""}`)).catch((err: Error) => setWa(err.message));
+    const tick = () => api<typeof wa>("wa-status").then(setWa).catch((err: Error) => setWa({ status: "Error", detail: err.message }));
     tick();
-    const timer = setInterval(tick, 4000);
+    const timer = setInterval(tick, 2500);
     return () => clearInterval(timer);
-  }, [page]);
+  }, []);
 
   const jobs = useMemo(() => (state?.jobs || []).map((job) => ({ ...job, x: JSON.parse(job.data) as { day: string; phone: string; body: string; ids: string[] } })), [state]);
   const template = draft || state?.templates.find((item) => item.name === selectedTemplate) || state?.templates[0];
@@ -164,7 +164,7 @@ export function SchoolNotify() {
               <span className="muted">{String(state.settings.school || "Finland Oman School")}</span>
             </div>
           </div>
-          <span className="status">{state.settings.whatsappConfigured ? "● WhatsApp API configured" : "○ WhatsApp not configured"}</span>
+          <span className="status">{String(state.settings.transport || wa.transport || "linked") === "linked" ? `WhatsApp: ${wa.status}` : (state.settings.whatsappConfigured ? "● WhatsApp API configured" : "○ WhatsApp API not configured")}</span>
         </header>
         {notice ? <div className="notice">{notice}</div> : null}
         {error ? <div className="notice error">{error}</div> : null}
@@ -175,7 +175,7 @@ export function SchoolNotify() {
               {[
                 ["Total students", state.students.length],
                 ["Absent today", todayRows.filter((item) => item.status === "Absent").length],
-                ["API accepted today", jobs.filter((job) => job.x.day === day && job.state === "Accepted by API").length],
+                ["Sent today", jobs.filter((job) => job.x.day === day && ["Accepted by API", "Submitted via linked device"].includes(job.state)).length],
                 ["Queued / pending / failed", jobs.filter((job) => ["Queued", "Pending", "Failed"].includes(job.state)).length],
               ].map(([label, value]) => (
                 <div className="stat" key={String(label)}><span className="muted">{label}</span><strong>{value}</strong></div>
@@ -357,9 +357,10 @@ export function SchoolNotify() {
         ) : null}
 
         {page === 4 ? (
-          <SendPanel
+            <SendPanel
             state={state}
             day={day}
+            waStatus={wa.status}
             selectedTemplate={selectedTemplate}
             preview={sendPreview}
             onPreview={async (nextAudience) => {
@@ -386,7 +387,7 @@ export function SchoolNotify() {
               <a className="button secondary" href="/download/history">Export Excel report</a>
               <button type="button" className="secondary" onClick={() => run(async () => { await load(); })}>Refresh</button>
             </div>
-            <p className="muted">API accepted means submitted to WhatsApp, not confirmed delivered or read. Pending means sending is not configured. Successful sends are never simulated.</p>
+            <p className="muted">Submitted via linked device and Accepted by API mean WhatsApp returned a message ID. That is not delivery or read confirmation. Failed or Pending notices were not recorded as sent. Successful sends are never simulated.</p>
             <History
               jobs={jobs}
               onCancel={(id) => run(async () => { await api("cancel", { id }); await load(); })}
@@ -396,11 +397,53 @@ export function SchoolNotify() {
         ) : null}
 
         {page === 6 ? (
-          <section className="panel">
+          <section className="panel wa-card">
             <h3>Connect WhatsApp</h3>
-            <p>This upgrade sends parent notices through the official WhatsApp Business Cloud API. Linked-device QR pairing from the Windows helper is not used on this hosted portal, and a successful send is recorded only when Meta returns a message ID.</p>
-            <div className="notice">{wa}</div>
-            <WhatsAppForm settings={state.settings} templates={state.templates} onSaved={async () => { await load(); setNotice("WhatsApp settings saved. The access token stays in App Secrets."); }} />
+            <p className="muted">Choose how to link your phone.</p>
+            <div className="grid wa-options">
+              <button className="wa-option" type="button" onClick={() => run(async () => {
+                setPairPhone(false);
+                await api("settings", { transport: "linked", waRemember: true, waReconnect: true });
+                await load();
+                setWa({ status: "Connecting" });
+                try { await api("wa-connect", { method: "qr", remember: true, reconnect: true }); }
+                finally { setWa(await api("wa-status")); }
+              })}><span className="wa-icon">▦</span><strong>QR Code</strong><small>Scan with WhatsApp</small></button>
+              <button className="wa-option" type="button" onClick={() => setPairPhone(true)}><span className="wa-icon">▯</span><strong>Mobile Number</strong><small>Use a pairing code</small></button>
+            </div>
+            {pairPhone ? (
+              <form className="wa-phone" onSubmit={(event) => {
+                event.preventDefault();
+                const number = String(new FormData(event.currentTarget).get("pairPhone") || "");
+                run(async () => {
+                  if (!number.trim()) throw new Error("Enter your mobile number first.");
+                  await api("settings", { transport: "linked", waRemember: true, waReconnect: true });
+                  await load();
+                  setWa({ status: "Connecting" });
+                  try { await api("wa-connect", { method: "phone", number, remember: true, reconnect: true }); }
+                  finally { setWa(await api("wa-status")); }
+                });
+              }}>
+                <label>Mobile number (e.g. +968 XXXXXXXX)<input name="pairPhone" /></label>
+                <button type="submit">Get pairing code</button>
+              </form>
+            ) : null}
+            <div className="notice wa-status" aria-live="polite">
+              <b>{wa.status}</b>{wa.phone ? ` · +${wa.phone}` : ""}
+              {wa.progress != null ? <p>Loading {wa.progress}%</p> : null}
+              {wa.detail ? <p>{wa.detail}</p> : null}
+              {wa.status === "Error" ? <p>Try QR Code again. Technical details are in whatsapp-helper.log.</p> : null}
+              {wa.qr && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(wa.qr) ? <p><img width={240} height={240} alt="WhatsApp linking QR code" src={wa.qr} /></p> : null}
+              {wa.code ? <p className="wa-code">{wa.code}</p> : null}
+            </div>
+            {["Connected", "Connecting", "Scan QR code", "Enter pairing code", "Authenticated — loading", "Loading WhatsApp", "Reconnecting", "Error"].includes(wa.status) ? (
+              <button type="button" className="secondary" onClick={() => { if (confirm("Disconnect this linked WhatsApp account?")) run(async () => { await api("wa-disconnect", {}); setWa(await api("wa-status")); }); }}>Disconnect</button>
+            ) : null}
+            <p className="muted wa-note">On your phone: WhatsApp → Linked Devices → Link a Device.<br />Login is remembered automatically. Unofficial linked-device connection; account restrictions are possible.</p>
+            <details>
+              <summary>Test message / advanced settings</summary>
+              <WhatsAppForm settings={state.settings} templates={state.templates} waStatus={wa.status} onSaved={async () => { await load(); setNotice("WhatsApp settings saved."); }} />
+            </details>
           </section>
         ) : null}
 
@@ -537,10 +580,11 @@ function TemplateEditor({
 }
 
 function SendPanel({
-  state, day, selectedTemplate, preview, onPreview, onSend,
+  state, day, waStatus, selectedTemplate, preview, onPreview, onSend,
 }: {
   state: State;
   day: string;
+  waStatus: string;
   selectedTemplate: string;
   preview: { recipients: { phone: string; body: string; duplicate: boolean; dedupe: string }[]; excluded: { id: string; reason: string }[] } | null;
   onPreview: (audience: Record<string, unknown>) => Promise<{ recipients: { phone: string; body: string; duplicate: boolean; dedupe: string }[]; excluded: { id: string; reason: string }[] }>;
@@ -556,6 +600,8 @@ function SendPanel({
   const [picked, setPicked] = useState<string[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
   const [due, setDue] = useState("");
+  const linked = String(state.settings.transport || "linked") === "linked";
+  const ready = linked ? waStatus === "Connected" : Boolean(state.settings.whatsappConfigured);
   return (
     <>
       <section className="panel">
@@ -597,30 +643,33 @@ function SendPanel({
           </table>
           <label>Schedule (optional)<input type="datetime-local" value={due} onChange={(event) => setDue(event.target.value)} /></label>
           <p className="muted">Send only to parents authorized to receive school notifications.</p>
-          <button type="button" disabled={!selected.length} onClick={() => { if (confirm(`Queue ${selected.length} live WhatsApp messages?`)) onSend(selected, due ? due.replace("T", " ") : ""); }}>
+          <button type="button" disabled={!selected.length || !ready} onClick={() => { if (confirm(`Queue ${selected.length} live WhatsApp messages?`)) onSend(selected, due ? due.replace("T", " ") : ""); }}>
             {due ? "Schedule messages" : "Send Now"}
           </button>
-          {!state.settings.whatsappConfigured ? <p className="muted">Send stays unavailable until WhatsApp Cloud API credentials are configured. The portal will not report a fake success.</p> : null}
+          {!ready ? <p className="muted">{linked ? "Send stays unavailable until the linked WhatsApp account is Connected. The portal will not report a fake success." : "Send stays unavailable until WhatsApp Cloud API credentials are configured. The portal will not report a fake success."}</p> : null}
         </section>
       ) : null}
     </>
   );
 }
 
-function WhatsAppForm({ settings, templates, onSaved }: { settings: Record<string, unknown>; templates: Template[]; onSaved: () => Promise<void> }) {
+function WhatsAppForm({ settings, templates, waStatus, onSaved }: { settings: Record<string, unknown>; templates: Template[]; waStatus: string; onSaved: () => Promise<void> }) {
   const [apiVersion, setApiVersion] = useState(String(settings.apiVersion || "v23.0"));
   const [testPhone, setTestPhone] = useState(String(settings.testPhone || ""));
   const [template, setTemplate] = useState(templates[0]?.name || "Absence");
+  const linked = String(settings.transport || "linked") === "linked";
   return (
-    <div>
-      <p className="muted">Phone number ID and access token are read from App Secrets: WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN. They are not typed into this page.</p>
-      <label>Graph API version<input value={apiVersion} onChange={(event) => setApiVersion(event.target.value)} /></label>
+    <div className="wa-advanced">
       <label>Authorized test phone<input value={testPhone} onChange={(event) => setTestPhone(event.target.value)} /></label>
       <label>Message template<select value={template} onChange={(event) => setTemplate(event.target.value)}>{templates.map((item) => <option key={item.name}>{item.name}</option>)}</select></label>
-      <div className="row">
-        <button type="button" className="secondary" onClick={() => api("settings", { apiVersion, testPhone }).then(onSaved)}>Save official API settings</button>
-        <button type="button" disabled={!settings.whatsappConfigured} onClick={() => { if (confirm("Send a live test to your configured test number?")) api("settings", { testPhone }).then(() => api("test", { template })).then(onSaved); }}>Send test message</button>
-      </div>
+      <button type="button" disabled={linked ? waStatus !== "Connected" : !settings.whatsappConfigured} onClick={() => { if (confirm("Send a live test to your configured test number?")) api("settings", { testPhone }).then(() => api("test", { template })).then(onSaved); }}>Send test message</button>
+      <details>
+        <summary>Official Business API (optional)</summary>
+        <p className="muted">Phone number ID and access token are read from App Secrets: WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN. Saving this option uses the official API for sending. Linked-device pairing stays available above.</p>
+        <label>Graph API version<input value={apiVersion} onChange={(event) => setApiVersion(event.target.value)} /></label>
+        <p className="muted">{settings.whatsappConfigured ? "Cloud API credentials are present." : "Cloud API credentials are not configured."}</p>
+        <button type="button" className="secondary" onClick={() => api("settings", { apiVersion, testPhone, transport: "api" }).then(onSaved)}>Save and use official API</button>
+      </details>
     </div>
   );
 }

@@ -1,0 +1,145 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { createWriteStream, existsSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+export type WaState = {
+  status: string;
+  detail?: string;
+  qr?: string;
+  code?: string;
+  phone?: string;
+  progress?: number;
+};
+
+type Pending = {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  timer: NodeJS.Timeout;
+};
+
+class Bridge {
+  private proc: ChildProcess | null = null;
+  state: WaState = { status: "Disconnected" };
+  private pending = new Map<string, Pending>();
+  private buffer = "";
+  private starting: Promise<void> | null = null;
+
+  private failAll(detail: string) {
+    this.state = { status: "Error", detail };
+    for (const item of this.pending.values()) {
+      clearTimeout(item.timer);
+      item.reject(new Error(detail));
+    }
+    this.pending.clear();
+  }
+
+  private readLine(line: string) {
+    if (!line.startsWith("SN:")) return;
+    try {
+      const payload = JSON.parse(line.slice(3)) as WaState & { event?: string; id?: string; result?: unknown; error?: string };
+      if (payload.event === "status") {
+        const { event: _event, id: _id, result: _result, error: _error, ...state } = payload;
+        this.state = state;
+        return;
+      }
+      if (!payload.id) return;
+      const waiter = this.pending.get(payload.id);
+      if (!waiter) return;
+      clearTimeout(waiter.timer);
+      this.pending.delete(payload.id);
+      if (payload.error) waiter.reject(new Error(payload.error));
+      else waiter.resolve(payload.result);
+    } catch {
+      // Ignore helper lines that are not status or command replies.
+    }
+  }
+
+  async start(): Promise<void> {
+    if (this.proc && this.proc.exitCode === null && !this.proc.killed) return;
+    if (this.starting) return this.starting;
+    this.starting = new Promise<void>((resolve, reject) => {
+      const script = path.join(process.cwd(), "bridge.cjs");
+      if (!existsSync(script)) {
+        const detail = "WhatsApp helper is not installed.";
+        this.state = { status: "Error", detail };
+        reject(new Error(detail));
+        return;
+      }
+      const log = createWriteStream(path.join(process.cwd(), "whatsapp-helper.log"), { flags: "a" });
+      const proc = spawn(process.execPath, [script], {
+        cwd: process.cwd(),
+        stdio: ["pipe", "pipe", "pipe"],
+        env: process.env,
+      });
+      this.proc = proc;
+      this.state = { status: "Starting" };
+      proc.stdout?.setEncoding("utf8");
+      proc.stdout?.on("data", (chunk: string) => {
+        this.buffer += chunk;
+        const lines = this.buffer.split("\n");
+        this.buffer = lines.pop() || "";
+        for (const line of lines) this.readLine(line);
+      });
+      proc.stderr?.pipe(log);
+      proc.on("error", (error) => {
+        this.failAll(error.message);
+        reject(error);
+      });
+      proc.on("exit", () => {
+        if (this.proc === proc) {
+          this.proc = null;
+          this.failAll("WhatsApp helper stopped. Open WhatsApp Setup and link again.");
+        }
+      });
+      resolve();
+    }).finally(() => {
+      this.starting = null;
+    });
+    return this.starting;
+  }
+
+  async call(action: string, extra: Record<string, unknown> = {}, timeoutMs = 90000): Promise<unknown> {
+    await this.start();
+    if (!this.proc?.stdin) throw new Error(this.state.detail || "WhatsApp helper is not running.");
+    const id = crypto.randomUUID();
+    const result = new Promise<unknown>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error("WhatsApp operation timed out; verify status before retrying"));
+      }, timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+    });
+    this.proc.stdin.write(JSON.stringify({ id, action, ...extra }) + "\n");
+    return result;
+  }
+}
+
+const cache = globalThis as unknown as { schoolNotifyBridge?: Bridge };
+
+export function getBridge(): Bridge {
+  cache.schoolNotifyBridge ??= new Bridge();
+  return cache.schoolNotifyBridge;
+}
+
+export function savedLinkedSession(): boolean {
+  const root = path.join(process.cwd(), ".wa-session");
+  if (!existsSync(root)) return false;
+  try {
+    return readdirSync(root).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+export async function restoreLinkedSession(settings: Record<string, unknown>): Promise<void> {
+  if (settings.transport !== "linked") return;
+  if (settings.waRemember === false || settings.waReconnect === false) return;
+  if (!savedLinkedSession()) return;
+  const bridge = getBridge();
+  if (!["Disconnected", "Error"].includes(bridge.state.status)) return;
+  try {
+    await bridge.call("connect", { method: "qr", remember: true, reconnect: true });
+  } catch {
+    // Status polling reports the helper error; do not mark the account connected.
+  }
+}

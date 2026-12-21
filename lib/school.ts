@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { normalizePhone } from "./phone";
+import { getBridge, restoreLinkedSession } from "./wa-bridge";
 
 export const FIELDS = ["Student ID", "Student Name", "Grade", "Section", "Parent Name", "Phone 1", "Phone 2"] as const;
 
@@ -24,6 +25,7 @@ export type JobData = {
   day: string;
   dedupe: string;
   transport: string;
+  account?: string;
 };
 
 export function phone(value: unknown): string {
@@ -47,7 +49,9 @@ export async function readSettings(): Promise<Record<string, unknown>> {
   settings.tokenConfigured = Boolean(process.env.WHATSAPP_ACCESS_TOKEN?.trim());
   settings.phoneIdConfigured = Boolean(process.env.WHATSAPP_PHONE_NUMBER_ID?.trim());
   settings.whatsappConfigured = Boolean(settings.tokenConfigured && settings.phoneIdConfigured);
-  settings.transport = "api";
+  if (settings.transport !== "linked" && settings.transport !== "api") settings.transport = "linked";
+  if (settings.waRemember === undefined) settings.waRemember = true;
+  if (settings.waReconnect === undefined) settings.waReconnect = true;
   if (!settings.school) settings.school = "Finland Oman School";
   if (!settings.apiVersion) settings.apiVersion = "v23.0";
   return settings;
@@ -181,6 +185,10 @@ export async function sendOfficial(job: JobData): Promise<{ state: string; detai
   if (!/^v\d+\.\d+$/.test(version)) {
     return { state: "Failed", detail: "Graph API version must look like v23.0." };
   }
+  return sendOfficialRequest(job, token, phoneId, version);
+}
+
+async function sendOfficialRequest(job: JobData, token: string, phoneId: string, version: string): Promise<{ state: string; detail: string }> {
   const template = job.template;
   if (!template.meta || template.approvedBody !== template.body) {
     return { state: "Failed", detail: "Map the exact approved Meta template text before sending." };
@@ -213,7 +221,37 @@ export async function sendOfficial(job: JobData): Promise<{ state: string; detai
   }
 }
 
+export async function sendLinked(job: JobData): Promise<{ state: string; detail: string }> {
+  try {
+    const result = (await getBridge().call("send", {
+      phone: job.phone,
+      body: job.body,
+      account: job.account || "",
+    })) as { id?: string };
+    if (!result?.id) return { state: "Failed", detail: "WhatsApp did not return a message ID." };
+    return { state: "Submitted via linked device", detail: result.id };
+  } catch (error) {
+    return { state: "Failed", detail: (error instanceof Error ? error.message : "WhatsApp send failed.").slice(0, 400) };
+  }
+}
+
+export async function requireReadyTransport(): Promise<{ transport: "linked" | "api"; account: string }> {
+  const settings = await readSettings();
+  const transport = settings.transport === "api" ? "api" : "linked";
+  if (transport === "linked") {
+    await restoreLinkedSession(settings);
+    if (getBridge().state.status !== "Connected") {
+      throw new Error("WhatsApp is not ready. Open WhatsApp Setup and check the connection.");
+    }
+    return { transport, account: getBridge().state.phone || "" };
+  }
+  if (!settings.whatsappConfigured) throw new Error("Configure WhatsApp first");
+  return { transport, account: "" };
+}
+
 export async function processDueJobs(): Promise<void> {
+  const settings = await readSettings();
+  await restoreLinkedSession(settings);
   const now = new Date().toISOString().slice(0, 16);
   const due = await sql<{ id: string; data: string }>(
     "select id, data from jobs where state = 'Queued' and due <= $1 order by due limit 50",
@@ -221,7 +259,8 @@ export async function processDueJobs(): Promise<void> {
   );
   for (const row of due) {
     await sql("update jobs set state = 'Sending' where id = $1 and state = 'Queued'", [row.id]);
-    const result = await sendOfficial(JSON.parse(row.data) as JobData);
+    const job = JSON.parse(row.data) as JobData;
+    const result = job.transport === "linked" ? await sendLinked(job) : await sendOfficial(job);
     await sql("update jobs set state = $2, detail = $3 where id = $1", [row.id, result.state, result.detail]);
   }
 }
@@ -232,13 +271,22 @@ export async function queueJobs(
   const built = await buildRecipients(audience);
   const selected = new Set(audience.selected || []);
   const recipients = built.recipients.filter((item) => selected.has(item.dedupe) && !item.duplicate);
+  const ready = await requireReadyTransport();
+  if (ready.transport === "api") {
+    for (const item of recipients) {
+      if (!item.template.meta || item.template.approvedBody !== item.template.body) {
+        throw new Error("Template must be mapped to approved Meta text");
+      }
+    }
+  }
   const due = audience.due || new Date().toISOString().slice(0, 16);
   for (const item of recipients) {
+    const job = { ...item, transport: ready.transport, account: ready.account };
     await sql(
       `insert into jobs (id, data, state, due, dedupe, detail)
        values ($1, $2, 'Queued', $3, $4, '')
        on conflict (dedupe) do nothing`,
-      [randomUUID(), JSON.stringify(item), due, item.dedupe],
+      [randomUUID(), JSON.stringify(job), due, item.dedupe],
     );
   }
   await processDueJobs();

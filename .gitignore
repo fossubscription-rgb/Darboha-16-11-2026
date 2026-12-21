@@ -6,3 +6,6 @@ node_modules/
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+.wa-session/
+.wa-temporary/
+whatsapp-helper.log

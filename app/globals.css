@@ -104,6 +104,21 @@ header h2 { font-size: 26px; margin: 0 0 4px; }
 footer { color: #8293a8; font-size: 12px; margin-top: 24px; }
 .drop { border: 2px dashed #cad6e2; border-radius: 8px; padding: 20px; margin: 15px 0; }
 .menu { display: none; }
+.wa-card { max-width: 740px; margin-left: auto; margin-right: auto; text-align: center; }
+.wa-options { margin: 22px 0; }
+.wa-option { background: #f5f8fc; color: #244c79; border: 1px solid #d4dfeb; display: flex; align-items: center; flex-direction: column; gap: 10px; padding: 24px 10px; }
+.wa-option:hover { background: #e6eff9; border-color: #7895b6; }
+.wa-icon { font-size: 42px; line-height: 1; }
+.wa-option strong { font-size: 17px; }
+.wa-option small { color: #66788e; }
+.wa-status { margin: 20px 0 12px; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.wa-status img { max-width: 100%; height: auto; background: white; padding: 6px; border-radius: 8px; }
+.wa-note { font-size: 12px; line-height: 1.7; }
+.wa-card details { text-align: left; border-top: 1px solid #e0e7ef; padding: 14px 0 0; margin-top: 16px; }
+.wa-card summary { cursor: pointer; color: #53657a; font-size: 13px; }
+.wa-advanced { padding: 10px 0; }
+.wa-phone { max-width: 380px; margin: 0 auto; text-align: left; }
+.wa-code { font-size: 28px; letter-spacing: 4px; }
 @media (max-width: 850px) {
   aside { width: 190px; padding: 14px 10px; }
   main { margin-left: 190px; padding: 16px; }
