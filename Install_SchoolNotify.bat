@@ -4,13 +4,13 @@ cd /d "%~dp0"
 title Install FOS SchoolNotify
 echo Finland Oman School - SchoolNotify local installation
 echo This installer does not send WhatsApp messages.
+echo It does not need Cursor, GitHub, or the published website.
 echo.
 
-set "PATH=%ProgramFiles%\nodejs;%ProgramFiles(x86)%\nodejs;%LOCALAPPDATA%\Programs\nodejs;%PATH%"
-where node.exe >nul 2>nul
+call "%~dp0Use_Local_Node.bat"
 if errorlevel 1 (
-  echo Node.js LTS is required.
-  echo Install it from https://nodejs.org/ then run this installer again.
+  echo Node.js is required and was not found in this package.
+  echo Install Node.js LTS from https://nodejs.org/ then run this installer again.
   start "" https://nodejs.org/en/download
   pause
   exit /b 1
@@ -38,25 +38,33 @@ if not exist "%DATA%\backups" mkdir "%DATA%\backups"
 if not exist "%DATA%\pglite" mkdir "%DATA%\pglite"
 icacls "%DATA%" /inheritance:r /grant:r "%USERNAME%:(OI)(CI)F" >nul
 
-echo Installing application dependencies. Internet is required the first time.
 set "PUPPETEER_SKIP_DOWNLOAD=true"
-call npm.cmd install --no-audit --no-fund
-if errorlevel 1 (
-  echo Dependency installation failed. Check the internet connection and run this installer again.
-  pause
-  exit /b 1
+if exist "node_modules\next\package.json" (
+  echo Application dependencies are already included.
+) else (
+  echo Installing application dependencies. Internet is required this one time.
+  call "%NPM_CMD%" install --no-audit --no-fund
+  if errorlevel 1 (
+    echo Dependency installation failed. Check the internet connection and run this installer again.
+    pause
+    exit /b 1
+  )
 )
 
-echo Building SchoolNotify.
-set "SCHOOLNOTIFY_LOCAL=1"
-set "SCHOOLNOTIFY_DATA_DIR=%DATA%"
-set "DATABASE_URL="
-set "CURSOR_APP_ID="
-call npm.cmd run build
-if errorlevel 1 (
-  echo Build failed. See the messages above.
-  pause
-  exit /b 1
+if exist ".next\BUILD_ID" (
+  echo SchoolNotify is already built.
+) else (
+  echo Building SchoolNotify.
+  set "SCHOOLNOTIFY_LOCAL=1"
+  set "SCHOOLNOTIFY_DATA_DIR=%DATA%"
+  set "DATABASE_URL="
+  set "CURSOR_APP_ID="
+  call "%NPM_CMD%" run build
+  if errorlevel 1 (
+    echo Build failed. See the messages above.
+    pause
+    exit /b 1
+  )
 )
 
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Create_Desktop_Shortcut.ps1"
@@ -64,6 +72,7 @@ if errorlevel 1 echo The desktop shortcut could not be created. You can still st
 
 echo.
 echo Installation finished. No WhatsApp messages were sent.
-echo Start the portal with the desktop shortcut or Start_SchoolNotify.bat.
+echo Start the portal with the desktop shortcut FOS SchoolNotify, or Start_SchoolNotify.bat.
+echo Stop it with Stop_SchoolNotify.bat.
 echo Local data folder: %DATA%
 pause

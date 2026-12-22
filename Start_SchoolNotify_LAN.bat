@@ -2,7 +2,8 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 title FOS SchoolNotify - school network
-set "PATH=%ProgramFiles%\nodejs;%ProgramFiles(x86)%\nodejs;%LOCALAPPDATA%\Programs\nodejs;%PATH%"
+call "%~dp0Use_Local_Node.bat"
+if errorlevel 1 exit /b 1
 if not exist ".next\BUILD_ID" (
   echo Run Install_SchoolNotify.bat first.
   pause
@@ -25,8 +26,9 @@ echo Other authorized computers: http://THIS-PC-NAME:43123
 echo They must enter the access code stored in:
 echo %SCHOOLNOTIFY_DATA_DIR%\lan-access.txt
 echo Allow port 43123 only on the private school network firewall.
-echo Keep this window open. This startup does not send WhatsApp messages by itself.
+echo Keep this window open. To stop, run Stop_SchoolNotify.bat.
+echo This startup does not send WhatsApp messages by itself.
 start "" "http://127.0.0.1:43123"
-node scripts\start-local.mjs
+"%NODE_EXE%" scripts\start-local.mjs
 echo SchoolNotify stopped.
 pause

@@ -12,4 +12,5 @@ whatsapp-helper.log
 .schoolnotify-data/
 local-secrets.env
 windows-package/
+windows-package-assets/
 migration-in/

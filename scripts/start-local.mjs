@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer, request as httpRequest } from "node:http";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -167,6 +167,9 @@ const gateway = createServer((req, res) => {
   proxy(req, res);
 });
 
+const pidFile = path.join(dataDir, "schoolnotify.pid");
+writeFileSync(pidFile, String(process.pid));
+
 gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
   log(`SchoolNotify is available at http://127.0.0.1:${publicPort}`);
   if (lan) {
@@ -184,6 +187,7 @@ function shutdown() {
   stopping = true;
   gateway.close();
   if (child) child.kill();
+  try { unlinkSync(pidFile); } catch {}
   process.exit(0);
 }
 process.on("SIGINT", shutdown);

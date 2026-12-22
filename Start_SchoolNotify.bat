@@ -2,13 +2,8 @@
 setlocal EnableExtensions
 cd /d "%~dp0"
 title FOS SchoolNotify
-set "PATH=%ProgramFiles%\nodejs;%ProgramFiles(x86)%\nodejs;%LOCALAPPDATA%\Programs\nodejs;%PATH%"
-where node.exe >nul 2>nul
-if errorlevel 1 (
-  echo Node.js LTS is required. Run Install_SchoolNotify.bat first.
-  pause
-  exit /b 1
-)
+call "%~dp0Use_Local_Node.bat"
+if errorlevel 1 exit /b 1
 if not exist "node_modules\next\package.json" (
   echo Dependencies are missing. Run Install_SchoolNotify.bat first.
   pause
@@ -33,8 +28,9 @@ if not exist "%SCHOOLNOTIFY_DATA_DIR%\logs" mkdir "%SCHOOLNOTIFY_DATA_DIR%\logs"
 echo Starting SchoolNotify on this computer only.
 echo Open http://127.0.0.1:43123
 echo Keep this window open while using SchoolNotify.
+echo To stop, run Stop_SchoolNotify.bat or close this window.
 echo This startup does not send WhatsApp messages by itself.
 start "" "http://127.0.0.1:43123"
-node scripts\start-local.mjs
+"%NODE_EXE%" scripts\start-local.mjs
 echo SchoolNotify stopped.
 pause
