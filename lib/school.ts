@@ -252,6 +252,7 @@ export async function requireReadyTransport(): Promise<{ transport: "linked" | "
 export async function processDueJobs(): Promise<void> {
   const settings = await readSettings();
   await restoreLinkedSession(settings);
+  if (process.env.SCHOOLNOTIFY_HOLD_SENDS === "1") return;
   const now = new Date().toISOString().slice(0, 16);
   const due = await sql<{ id: string; data: string }>(
     "select id, data from jobs where state = 'Queued' and due <= $1 order by due limit 50",

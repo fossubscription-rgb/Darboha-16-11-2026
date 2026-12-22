@@ -1,8 +1,11 @@
+import { mkdir } from "node:fs/promises";
 import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+const localOnly = process.env.SCHOOLNOTIFY_LOCAL === "1";
+const databaseUrl = localOnly ? "" : (process.env.DATABASE_URL?.trim() ?? "");
 const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
 const cache = globalThis as unknown as {
   dbPool?: pg.Pool;
@@ -57,8 +60,17 @@ export async function withTransaction<T>(fn: (query: QueryFn) => Promise<T>): Pr
   });
 }
 
+export function localDatabasePath(): string {
+  const configured = process.env.SCHOOLNOTIFY_DATA_DIR?.trim();
+  if (configured) return path.join(configured, "pglite");
+  if (process.env.SCHOOLNOTIFY_LOCAL === "1") return path.join(".schoolnotify-data", "pglite");
+  return ".pglite";
+}
+
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  const dataPath = localDatabasePath();
+  await mkdir(dataPath, { recursive: true });
+  const db = new PGlite(dataPath);
   try {
     await db.exec("create table if not exists schema_migrations (name text primary key)");
     const done = new Set(

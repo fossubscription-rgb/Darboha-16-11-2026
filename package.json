@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "env -u DATABASE_URL next dev --port 43123",
+    "dev": "next dev --port 43123",
     "build": "next build && node scripts/migrate.mjs",
-    "start": "env -u DATABASE_URL next start --port 43123",
+    "start": "next start --port 43123",
+    "start:local": "node scripts/start-local.mjs",
+    "package:windows": "node scripts/package-windows.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

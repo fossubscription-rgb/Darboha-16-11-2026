@@ -1,4 +1,5 @@
 import { requireViewer, fail } from "@/lib/auth";
+import { exportBackup } from "@/lib/backup";
 import { workbookBuffer, IMPORT_HEADERS } from "@/lib/import";
 import { listJobs, listStudents } from "@/lib/school";
 
@@ -61,6 +62,16 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
       ),
       "fos-student-backup.xlsx",
     );
+  }
+  if (kind === "full-backup") {
+    const backup = await exportBackup();
+    return new Response(JSON.stringify(backup, null, 2), {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-disposition": 'attachment; filename="schoolnotify-backup.json"',
+        "cache-control": "private, no-store",
+      },
+    });
   }
   return fail("Unknown download.", 404);
 }

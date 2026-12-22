@@ -1,0 +1,75 @@
+FOS SchoolNotify — Windows local installation
+Finland Oman School
+
+This package runs the existing SchoolNotify portal on a Windows computer.
+It keeps the same screens, school branding, and eight sections:
+Dashboard, Student Database, Daily Attendance, Message Designer,
+Send Messages, Message History, WhatsApp Setup, and Settings.
+
+It does not replace or delete the published portal or its database.
+Installation and first start do not send WhatsApp messages.
+
+What you need
+- Windows 10 or Windows 11
+- Node.js LTS from https://nodejs.org/
+- Google Chrome or Microsoft Edge
+- Internet access for the first dependency install and for WhatsApp
+
+Install
+1. Extract the ZIP to a private folder, for example C:\FOS-SchoolNotify.
+2. Double-click Install_SchoolNotify.bat.
+3. Wait until the window says installation finished.
+4. Use the desktop shortcut FOS SchoolNotify, or Start_SchoolNotify.bat.
+5. The portal opens at http://127.0.0.1:43123
+6. Keep the SchoolNotify window open while using the portal.
+
+The installer stores the local database in:
+%LOCALAPPDATA%\FOS-SchoolNotify
+That folder is limited to the current Windows user.
+
+WhatsApp
+- Open WhatsApp Setup.
+- Choose QR Code, then on the phone open WhatsApp > Linked Devices > Link a Device.
+- Or choose Mobile Number and enter the pairing code shown in WhatsApp.
+- The linked session is saved in the local data folder and restored after restart.
+- If the WhatsApp helper stops, SchoolNotify restarts it automatically.
+- Connection diagnostics and whatsapp-helper.log are in WhatsApp Setup.
+- The official WhatsApp Cloud API remains available. To use it, put
+  WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN in local-secrets.env,
+  restart SchoolNotify, then choose Save and use official API.
+
+Backup and restore
+- Settings > Create full backup downloads students, attendance, settings, and message history.
+- Settings > Restore full backup replaces the local records from that file.
+- Restore does not send messages. Queued or Sending history is restored as Pending.
+- The older student Excel backup remains available.
+
+Move existing records
+1. Close SchoolNotify.
+2. Export records from the current portal. Do not copy the published database files.
+   Use the portal downloads for students and message history, and save a full backup if available.
+3. Copy the files into the migration-in folder.
+4. Run Migrate_Existing_Data.bat.
+5. Start SchoolNotify and check Student Database, Daily Attendance, Settings, and Message History.
+
+Accepted migration files:
+- schoolnotify-backup.json
+- or students.xlsx, attendance.xlsx, history.xlsx, and settings.json
+
+School network access
+- Start_SchoolNotify.bat listens only on this computer.
+- Start_SchoolNotify_LAN.bat also allows other authorized computers.
+- Those computers must enter the access code in
+  %LOCALAPPDATA%\FOS-SchoolNotify\lan-access.txt
+- Allow TCP port 43123 only on the private school network.
+
+Logs
+- %LOCALAPPDATA%\FOS-SchoolNotify\logs\schoolnotify.log
+- %LOCALAPPDATA%\FOS-SchoolNotify\logs\whatsapp-helper.log
+
+Stop
+Close the SchoolNotify command window.
+
+Do not share the data folder, WhatsApp session folder, backup files, or local-secrets.env.
+Linked-device sending uses WhatsApp Web in a local browser. Account restrictions are possible.
+Use a dedicated school number and send only to authorized parent contacts.

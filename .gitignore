@@ -9,3 +9,7 @@ tsconfig.tsbuildinfo
 .wa-session/
 .wa-temporary/
 whatsapp-helper.log
+.schoolnotify-data/
+local-secrets.env
+windows-package/
+migration-in/

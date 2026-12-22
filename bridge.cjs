@@ -17,8 +17,16 @@ function browserPath() {
   return candidates.find((item) => item && fs.existsSync(item));
 }
 
+function dataRoot() {
+  if (process.env.SCHOOLNOTIFY_DATA_DIR) return process.env.SCHOOLNOTIFY_DATA_DIR;
+  if (process.env.SCHOOLNOTIFY_LOCAL === "1") return path.join(__dirname, ".schoolnotify-data");
+  return __dirname;
+}
+
 function sessionDir(remember) {
-  return path.join(__dirname, remember ? ".wa-session" : ".wa-temporary");
+  const root = dataRoot();
+  if (root !== __dirname) return path.join(root, remember ? "wa-session" : "wa-temporary");
+  return path.join(root, remember ? ".wa-session" : ".wa-temporary");
 }
 
 let watchdog = null;
