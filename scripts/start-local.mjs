@@ -1,0 +1,194 @@
+import { spawn } from "node:child_process";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createServer, request as httpRequest } from "node:http";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const publicPort = Number(process.env.SCHOOLNOTIFY_PORT || 43123);
+const internalPort = Number(process.env.SCHOOLNOTIFY_INTERNAL_PORT || 43124);
+const lan = process.env.SCHOOLNOTIFY_LAN === "1";
+const dataDir = path.resolve(process.env.SCHOOLNOTIFY_DATA_DIR || path.join(root, ".schoolnotify-data"));
+const logDir = path.join(dataDir, "logs");
+
+mkdirSync(logDir, { recursive: true });
+mkdirSync(path.join(dataDir, "backups"), { recursive: true });
+mkdirSync(path.join(dataDir, "pglite"), { recursive: true });
+
+function log(line) {
+  const text = `${new Date().toISOString()} ${line}\n`;
+  appendFileSync(path.join(logDir, "schoolnotify.log"), text);
+  process.stdout.write(text);
+}
+
+function loadSecrets() {
+  const file = path.join(root, "local-secrets.env");
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    const index = trimmed.indexOf("=");
+    if (index < 1) continue;
+    const key = trimmed.slice(0, index).trim();
+    const value = trimmed.slice(index + 1).trim();
+    if (!process.env[key]) process.env[key] = value;
+  }
+}
+
+function lanSecret() {
+  const file = path.join(dataDir, "lan-access.txt");
+  if (!existsSync(file)) {
+    const code = randomBytes(9).toString("base64url");
+    writeFileSync(file, `${code}\n`, { mode: 0o600 });
+  }
+  return readFileSync(file, "utf8").trim();
+}
+
+function cookieValue(code) {
+  return createHash("sha256").update(`schoolnotify-lan:${code}`).digest("hex");
+}
+
+function cookies(header) {
+  const out = {};
+  for (const part of String(header || "").split(";")) {
+    const index = part.indexOf("=");
+    if (index < 1) continue;
+    out[part.slice(0, index).trim()] = decodeURIComponent(part.slice(index + 1).trim());
+  }
+  return out;
+}
+
+function same(a, b) {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function isLoopback(address) {
+  return address === "127.0.0.1" || address === "::1" || address === ":ffff:127.0.0.1";
+}
+
+function loginPage(error = "") {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SchoolNotify local access</title>
+  <style>body{font:16px Segoe UI,Arial,sans-serif;background:#f1f5f9;color:#24354a}main{max-width:420px;margin:12vh auto;background:#fff;padding:24px;border-radius:12px}input,button{font:inherit;padding:10px;width:100%;margin-top:8px}button{background:#244c79;color:#fff;border:0;border-radius:7px}</style>
+  </head><body><main><h1>Finland Oman School</h1><p>This SchoolNotify computer is shared on the school network. Enter the local access code shown on the server.</p>
+  ${error ? `<p style="color:#a74747">${error}</p>` : ""}
+  <form method="post" action="/__lan-login"><label>Access code<input name="code" autocomplete="current-password"></label><button type="submit">Open SchoolNotify</button></form>
+  </main></body></html>`;
+}
+
+loadSecrets();
+delete process.env.DATABASE_URL;
+delete process.env.DATABASE_URL_UNPOOLED;
+delete process.env.CURSOR_APP_ID;
+process.env.SCHOOLNOTIFY_LOCAL = "1";
+process.env.SCHOOLNOTIFY_DATA_DIR = dataDir;
+process.env.PUPPETEER_SKIP_DOWNLOAD = process.env.PUPPETEER_SKIP_DOWNLOAD || "true";
+
+const accessCode = lan ? lanSecret() : "";
+let child = null;
+let stopping = false;
+let restarts = 0;
+
+function startNext() {
+  const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
+  const built = existsSync(path.join(root, ".next", "BUILD_ID"));
+  const args = built
+    ? [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(internalPort)]
+    : [nextBin, "dev", "--hostname", "127.0.0.1", "--port", String(internalPort)];
+  log(built ? `starting built SchoolNotify on 127.0.0.1:${internalPort}` : `starting SchoolNotify development server on 127.0.0.1:${internalPort}`);
+  child = spawn(process.execPath, args, {
+    cwd: root,
+    env: process.env,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
+  child.stdout.on("data", (chunk) => appendFileSync(path.join(logDir, "schoolnotify.log"), chunk));
+  child.stderr.on("data", (chunk) => appendFileSync(path.join(logDir, "schoolnotify.log"), chunk));
+  child.on("exit", (code) => {
+    child = null;
+    if (stopping) return;
+    restarts += 1;
+    log(`SchoolNotify process stopped with code ${code}. Restarting (${restarts}).`);
+    setTimeout(startNext, Math.min(10000, 1000 * restarts));
+  });
+}
+
+function proxy(req, res) {
+  const headers = { ...req.headers, host: `127.0.0.1:${internalPort}` };
+  const upstream = httpRequest(
+    { hostname: "127.0.0.1", port: internalPort, path: req.url, method: req.method, headers },
+    (incoming) => {
+      res.writeHead(incoming.statusCode || 502, incoming.headers);
+      incoming.pipe(res);
+    },
+  );
+  upstream.on("error", () => {
+    res.writeHead(503, { "content-type": "text/plain; charset=utf-8" });
+    res.end("SchoolNotify is starting. Refresh this page in a few seconds.");
+  });
+  req.pipe(upstream);
+}
+
+const gateway = createServer((req, res) => {
+  const remote = req.socket.remoteAddress || "";
+  const localCaller = isLoopback(remote);
+  if (lan && !localCaller) {
+    if (req.method === "POST" && req.url === "/__lan-login") {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+        if (body.length > 4000) req.destroy();
+      });
+      req.on("end", () => {
+        const code = new URLSearchParams(body).get("code") || "";
+        if (!same(code, accessCode)) {
+          res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+          res.end(loginPage("The access code is not correct."));
+          return;
+        }
+        res.writeHead(302, {
+          location: "/",
+          "set-cookie": `schoolnotify_lan=${cookieValue(accessCode)}; HttpOnly; SameSite=Strict; Path=/`,
+          "cache-control": "no-store",
+        });
+        res.end();
+      });
+      return;
+    }
+    const presented = cookies(req.headers.cookie).schoolnotify_lan || "";
+    if (!same(presented, cookieValue(accessCode))) {
+      res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      res.end(loginPage());
+      return;
+    }
+  }
+  proxy(req, res);
+});
+
+const pidFile = path.join(dataDir, "schoolnotify.pid");
+writeFileSync(pidFile, String(process.pid));
+
+gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
+  log(`SchoolNotify is available at http://127.0.0.1:${publicPort}`);
+  if (lan) {
+    log(`School network access is on. Other authorized computers must enter the access code in ${path.join(dataDir, "lan-access.txt")}`);
+    log(`LAN access code: ${accessCode}`);
+  } else {
+    log("Listening on this computer only. Other computers cannot open the portal.");
+  }
+  log("Installation and this launcher do not send WhatsApp messages.");
+});
+
+startNext();
+
+function shutdown() {
+  stopping = true;
+  gateway.close();
+  if (child) child.kill();
+  try { unlinkSync(pidFile); } catch {}
+  process.exit(0);
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

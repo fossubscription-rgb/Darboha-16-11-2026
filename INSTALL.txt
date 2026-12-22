@@ -1,0 +1,81 @@
+FOS SchoolNotify for Windows
+Finland Oman School
+Simple installation guide
+
+This ZIP runs SchoolNotify on your Windows computer.
+After installation it does not need Cursor, GitHub, or the published website.
+The screens, school logo, and eight sections stay the same.
+Installation does not send WhatsApp messages.
+
+You need
+- A Windows 10 or Windows 11 computer
+- Google Chrome or Microsoft Edge
+- Internet only if Chrome or Edge is missing, or if WhatsApp pairing is used
+
+Download
+Download FOS_SchoolNotify_Windows.zip, then continue below.
+If you received the ZIP in parts, put every part in one folder and run
+Join_Windows_Zip.bat. That recreates FOS_SchoolNotify_Windows.zip.
+
+Install
+1. Right-click FOS_SchoolNotify_Windows.zip and choose Extract All.
+2. Open the extracted FOS-SchoolNotify folder.
+3. Double-click Install_SchoolNotify.bat.
+4. Wait until the window says Installation finished.
+5. Double-click the desktop shortcut FOS SchoolNotify.
+6. The portal opens in your browser at http://127.0.0.1:43123
+7. Leave the black SchoolNotify window open while you use the portal.
+
+Stop
+Double-click Stop_SchoolNotify.bat, or close the SchoolNotify window.
+
+Start again later
+Double-click the desktop shortcut FOS SchoolNotify, or Start_SchoolNotify.bat.
+
+Connect WhatsApp
+1. Open WhatsApp Setup.
+2. Choose QR Code and scan it with WhatsApp on the phone:
+   WhatsApp > Linked Devices > Link a Device.
+3. Or choose Mobile Number and type the pairing code shown on the computer into WhatsApp.
+4. The login is saved on this computer and restored the next time you start SchoolNotify.
+5. If the WhatsApp helper stops, SchoolNotify starts it again automatically.
+6. Use Refresh connection diagnostics if linking fails.
+
+Official WhatsApp Cloud API
+This remains available. Put the phone number ID and access token in local-secrets.env,
+restart SchoolNotify, then choose Save and use official API in WhatsApp Setup.
+Do not share that file.
+
+Backup
+Double-click Backup_SchoolNotify.bat.
+The backup file is saved in:
+%LOCALAPPDATA%\FOS-SchoolNotify\backups
+You can also use Settings > Create full backup.
+
+Restore
+1. Run Stop_SchoolNotify.bat.
+2. Double-click Restore_SchoolNotify.bat.
+3. Paste the backup file path and confirm.
+Restore does not send messages.
+
+Move existing school records
+1. Stop SchoolNotify.
+2. Copy the exported files into the migration-in folder.
+3. Double-click Migrate_Existing_Data.bat.
+Accepted files: schoolnotify-backup.json, or students.xlsx, attendance.xlsx,
+history.xlsx, and settings.json.
+Do not copy the published website database.
+
+Other computers in the school
+Use Start_SchoolNotify_LAN.bat only if authorized staff need access from another
+school computer. Those computers must enter the access code in:
+%LOCALAPPDATA%\FOS-SchoolNotify\lan-access.txt
+
+Where data is stored
+%LOCALAPPDATA%\FOS-SchoolNotify
+Do not share this folder, backup files, or the WhatsApp session folder.
+
+If something fails
+Open WhatsApp Setup and click Refresh connection diagnostics.
+Logs are in:
+%LOCALAPPDATA%\FOS-SchoolNotify\logs

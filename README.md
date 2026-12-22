@@ -25,3 +25,8 @@ Map each message template to an approved Meta template before sending. If creden
 npm install
 npm run dev
 ```
+
+## Windows local installation
+
+Use `INSTALL.txt` and `Install_SchoolNotify.bat`. The Windows package keeps this same portal, stores data under the local user profile, and does not change the published portal or its database. Installation does not send WhatsApp messages.
+

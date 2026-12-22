@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, readdirSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
+import { helperLogPath, legacySessionRoot, sessionRoot } from "./local-paths";
 
 export type WaState = {
   status: string;
@@ -17,12 +18,25 @@ type Pending = {
   timer: NodeJS.Timeout;
 };
 
+function note(line: string) {
+  const file = helperLogPath();
+  mkdirSync(path.dirname(file), { recursive: true });
+  appendFileSync(file, `${new Date().toISOString()} ${line}\n`);
+}
+
 class Bridge {
   private proc: ChildProcess | null = null;
   state: WaState = { status: "Disconnected" };
   private pending = new Map<string, Pending>();
   private buffer = "";
   private starting: Promise<void> | null = null;
+  private stopping = false;
+  private restarts = 0;
+  private restartTimer: NodeJS.Timeout | null = null;
+
+  running(): boolean {
+    return Boolean(this.proc && this.proc.exitCode === null && !this.proc.killed);
+  }
 
   private failAll(detail: string) {
     this.state = { status: "Error", detail };
@@ -54,9 +68,37 @@ class Bridge {
     }
   }
 
+  private scheduleRestart(reason: string) {
+    if (this.stopping) return;
+    if (this.restartTimer) return;
+    if (this.restarts >= 8) {
+      this.failAll("WhatsApp helper stopped and automatic recovery paused. Open WhatsApp Setup, check diagnostics, then link again.");
+      note(`helper recovery paused after ${this.restarts} restarts: ${reason}`);
+      return;
+    }
+    this.restarts += 1;
+    const delay = Math.min(15000, 1000 * this.restarts);
+    this.state = { status: "Reconnecting", detail: "WhatsApp helper stopped. Restarting automatically." };
+    note(`helper stopped (${reason}); restart ${this.restarts} in ${delay}ms`);
+    this.restartTimer = setTimeout(() => {
+      this.restartTimer = null;
+      this.start()
+        .then(() => {
+          note("helper restarted");
+          if (savedLinkedSession()) {
+            return this.call("connect", { method: "qr", remember: true, reconnect: true }).then(() => undefined);
+          }
+        })
+        .catch((error: unknown) => {
+          note(`helper restart failed: ${error instanceof Error ? error.message : String(error)}`);
+        });
+    }, delay);
+  }
+
   async start(): Promise<void> {
-    if (this.proc && this.proc.exitCode === null && !this.proc.killed) return;
+    if (this.running()) return;
     if (this.starting) return this.starting;
+    this.stopping = false;
     this.starting = new Promise<void>((resolve, reject) => {
       const script = path.join(process.cwd(), "bridge.cjs");
       if (!existsSync(script)) {
@@ -65,11 +107,15 @@ class Bridge {
         reject(new Error(detail));
         return;
       }
-      const log = createWriteStream(path.join(process.cwd(), "whatsapp-helper.log"), { flags: "a" });
+      const logFile = helperLogPath();
+      mkdirSync(path.dirname(logFile), { recursive: true });
+      const log = createWriteStream(logFile, { flags: "a" });
+      note(`starting helper with ${process.execPath}`);
       const proc = spawn(process.execPath, [script], {
         cwd: process.cwd(),
         stdio: ["pipe", "pipe", "pipe"],
         env: process.env,
+        windowsHide: true,
       });
       this.proc = proc;
       this.state = { status: "Starting" };
@@ -82,15 +128,18 @@ class Bridge {
       });
       proc.stderr?.pipe(log);
       proc.on("error", (error) => {
+        note(`helper process error: ${error.message}`);
         this.failAll(error.message);
         reject(error);
       });
-      proc.on("exit", () => {
+      proc.on("exit", (code, signal) => {
         if (this.proc === proc) {
           this.proc = null;
-          this.failAll("WhatsApp helper stopped. Open WhatsApp Setup and link again.");
+          this.failAll("WhatsApp helper stopped. Restarting automatically.");
+          this.scheduleRestart(`exit ${code ?? ""} ${signal ?? ""}`.trim());
         }
       });
+      proc.stdin?.on("error", (error) => note(`helper stdin error: ${error.message}`));
       resolve();
     }).finally(() => {
       this.starting = null;
@@ -110,7 +159,9 @@ class Bridge {
       this.pending.set(id, { resolve, reject, timer });
     });
     this.proc.stdin.write(JSON.stringify({ id, action, ...extra }) + "\n");
-    return result;
+    const value = await result;
+    if (action === "connect" && this.state.status === "Connected") this.restarts = 0;
+    return value;
   }
 }
 
@@ -121,8 +172,7 @@ export function getBridge(): Bridge {
   return cache.schoolNotifyBridge;
 }
 
-export function savedLinkedSession(): boolean {
-  const root = path.join(process.cwd(), ".wa-session");
+function folderHasFiles(root: string): boolean {
   if (!existsSync(root)) return false;
   try {
     return readdirSync(root).length > 0;
@@ -131,15 +181,21 @@ export function savedLinkedSession(): boolean {
   }
 }
 
+export function savedLinkedSession(): boolean {
+  if (folderHasFiles(sessionRoot(true))) return true;
+  if (process.env.SCHOOLNOTIFY_DATA_DIR?.trim() || process.env.SCHOOLNOTIFY_LOCAL === "1") return false;
+  return folderHasFiles(legacySessionRoot(true));
+}
+
 export async function restoreLinkedSession(settings: Record<string, unknown>): Promise<void> {
   if (settings.transport !== "linked") return;
   if (settings.waRemember === false || settings.waReconnect === false) return;
   if (!savedLinkedSession()) return;
   const bridge = getBridge();
-  if (!["Disconnected", "Error"].includes(bridge.state.status)) return;
+  if (!["Disconnected", "Error", "Reconnecting", "Starting"].includes(bridge.state.status) && bridge.running()) return;
   try {
     await bridge.call("connect", { method: "qr", remember: true, reconnect: true });
-  } catch {
-    // Status polling reports the helper error; do not mark the account connected.
+  } catch (error) {
+    note(`session restore failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }

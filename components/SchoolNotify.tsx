@@ -76,6 +76,7 @@ export function SchoolNotify() {
   const [audience, setAudience] = useState<Record<string, unknown> | null>(null);
   const [wa, setWa] = useState<{ status: string; detail?: string; qr?: string; code?: string; phone?: string; progress?: number; transport?: string; apiReady?: boolean }>({ status: "Checking connection…" });
   const [pairPhone, setPairPhone] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<{ helperRunning?: boolean; savedSession?: boolean; helperStatus?: string; helperDetail?: string; dataDir?: string; apiReady?: boolean; log?: string[] } | null>(null);
 
   async function load() {
     const next = await api<State>("state");
@@ -454,6 +455,22 @@ export function SchoolNotify() {
               <button type="button" className="secondary" onClick={() => { if (confirm("Disconnect this linked WhatsApp account?")) run(async () => { await api("wa-disconnect", {}); setWa(await api("wa-status")); }); }}>Disconnect</button>
             ) : null}
             <p className="muted wa-note">On your phone: WhatsApp → Linked Devices → Link a Device.<br />Login is remembered automatically. Unofficial linked-device connection; account restrictions are possible.</p>
+            <div className="row">
+              <button type="button" className="secondary" onClick={() => run(async () => {
+                setDiagnostics(await api("wa-diagnostics"));
+              })}>Refresh connection diagnostics</button>
+            </div>
+            {diagnostics ? (
+              <section className="panel">
+                <h3>Connection diagnostics</h3>
+                <p>Helper process: {diagnostics.helperRunning ? "running" : "stopped"} · Status: {diagnostics.helperStatus}</p>
+                <p>Saved WhatsApp session: {diagnostics.savedSession ? "present" : "not saved"}</p>
+                <p>Cloud API credentials: {diagnostics.apiReady ? "present" : "not configured"}</p>
+                {diagnostics.helperDetail ? <p>{diagnostics.helperDetail}</p> : null}
+                {diagnostics.dataDir ? <p className="muted">Local data folder: {diagnostics.dataDir}</p> : null}
+                <pre className="muted" style={{ whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto" }}>{(diagnostics.log || []).join("\n") || "No helper log lines yet."}</pre>
+              </section>
+            ) : null}
             <details>
               <summary>Test message / advanced settings</summary>
               <WhatsAppForm settings={state.settings} templates={state.templates} waStatus={wa.status} onSaved={async () => { await load(); setNotice("WhatsApp settings saved."); }} />
@@ -470,7 +487,25 @@ export function SchoolNotify() {
             <section className="panel">
               <h3>Data protection</h3>
               <p>Student and parent records are stored in the app database and are available only to signed-in staff. Access uses Grok Build sign-in; this upgrade does not add a separate local password. API credentials are kept in App Secrets, not in the browser.</p>
-              <a className="button" href="/download/backup">Create backup now</a>
+              <div className="row">
+                <a className="button" href="/download/backup">Create backup now</a>
+                <a className="button secondary" href="/download/full-backup">Create full backup</a>
+              </div>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                const file = (event.currentTarget.elements.namedItem("backupFile") as HTMLInputElement | null)?.files?.[0];
+                run(async () => {
+                  if (!file) throw new Error("Choose a SchoolNotify backup file first.");
+                  if (!confirm("Restore this backup? Current local students, attendance, settings, and message history will be replaced. No WhatsApp messages will be sent.")) return;
+                  const backup = JSON.parse(await file.text());
+                  const result = await api<{ students: number; attendance: number; jobs: number }>("restore", { confirm: true, backup });
+                  await load();
+                  setNotice(`Backup restored: ${result.students} students, ${result.attendance} attendance rows, ${result.jobs} history rows. No messages were sent.`);
+                });
+              }}>
+                <label>Restore full backup<input name="backupFile" type="file" accept="application/json,.json" /></label>
+                <button type="submit" className="secondary">Restore full backup</button>
+              </form>
             </section>
           </>
         ) : null}
@@ -679,7 +714,7 @@ function WhatsAppForm({ settings, templates, waStatus, onSaved }: { settings: Re
       <button type="button" disabled={linked ? waStatus !== "Connected" : !settings.whatsappConfigured} onClick={() => { if (confirm("Send a live test to your configured test number?")) api("settings", { testPhone }).then(() => api("test", { template })).then(onSaved); }}>Send test message</button>
       <details>
         <summary>Official Business API (optional)</summary>
-        <p className="muted">Phone number ID and access token are read from App Secrets: WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN. Saving this option uses the official API for sending. Linked-device pairing stays available above.</p>
+        <p className="muted">Phone number ID and access token are read from App Secrets: WHATSAPP_PHONE_NUMBER_ID and WHATSAPP_ACCESS_TOKEN. On a local Windows install they can also be placed in local-secrets.env. Saving this option uses the official API for sending. Linked-device pairing stays available above.</p>
         <label>Graph API version<input value={apiVersion} onChange={(event) => setApiVersion(event.target.value)} /></label>
         <p className="muted">{settings.whatsappConfigured ? "Cloud API credentials are present." : "Cloud API credentials are not configured."}</p>
         <button type="button" className="secondary" onClick={() => api("settings", { apiVersion, testPhone, transport: "api" }).then(onSaved)}>Save and use official API</button>
