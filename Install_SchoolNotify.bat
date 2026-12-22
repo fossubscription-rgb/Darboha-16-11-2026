@@ -6,6 +6,14 @@ echo Finland Oman School - SchoolNotify local installation
 echo This installer does not send WhatsApp messages.
 echo It does not need Cursor, GitHub, or the published website.
 echo.
+echo %~dp0 | find /I "OneDrive" >nul
+if not errorlevel 1 (
+  echo This folder is inside OneDrive. WhatsApp sessions will be stored in:
+  echo %LOCALAPPDATA%\FOS-SchoolNotify
+  echo For the most reliable connection, extract SchoolNotify outside OneDrive,
+  echo for example C:\FOS-SchoolNotify, then run this installer again.
+  echo.
+)
 
 call "%~dp0Use_Local_Node.bat"
 if errorlevel 1 (

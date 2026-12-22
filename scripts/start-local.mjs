@@ -9,7 +9,15 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicPort = Number(process.env.SCHOOLNOTIFY_PORT || 43123);
 const internalPort = Number(process.env.SCHOOLNOTIFY_INTERNAL_PORT || 43124);
 const lan = process.env.SCHOOLNOTIFY_LAN === "1";
-const dataDir = path.resolve(process.env.SCHOOLNOTIFY_DATA_DIR || path.join(root, ".schoolnotify-data"));
+function defaultDataDir() {
+  if (process.env.SCHOOLNOTIFY_DATA_DIR) return path.resolve(process.env.SCHOOLNOTIFY_DATA_DIR);
+  if (process.platform === "win32" || /onedrive/i.test(root)) {
+    const base = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || process.env.HOME || root, "AppData", "Local");
+    return path.join(base, "FOS-SchoolNotify");
+  }
+  return path.join(root, ".schoolnotify-data");
+}
+const dataDir = defaultDataDir();
 const logDir = path.join(dataDir, "logs");
 
 mkdirSync(logDir, { recursive: true });
@@ -179,6 +187,7 @@ gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
     log("Listening on this computer only. Other computers cannot open the portal.");
   }
   log("Installation and this launcher do not send WhatsApp messages.");
+  if (/onedrive/i.test(root)) log("SchoolNotify is running from a OneDrive folder. WhatsApp sessions and the browser profile stay in the local application data folder.");
 });
 
 startNext();

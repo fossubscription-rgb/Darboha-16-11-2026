@@ -114,6 +114,7 @@ footer { color: #8293a8; font-size: 12px; margin-top: 24px; }
 .wa-status { margin: 20px 0 12px; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .wa-status img { max-width: 100%; height: auto; background: white; padding: 6px; border-radius: 8px; }
 .wa-note { font-size: 12px; line-height: 1.7; }
+.wa-card .row { justify-content: center; flex-wrap: wrap; }
 .wa-card details { text-align: left; border-top: 1px solid #e0e7ef; padding: 14px 0 0; margin-top: 16px; }
 .wa-card summary { cursor: pointer; color: #53657a; font-size: 13px; }
 .wa-advanced { padding: 10px 0; }

@@ -16,10 +16,13 @@ Download
 Download FOS_SchoolNotify_Windows.zip, then continue below.
 If you received the ZIP in parts, put every part in one folder and run
 Join_Windows_Zip.bat. That recreates FOS_SchoolNotify_Windows.zip.
+Keep every part, from part1 through the last part, in that folder.
 
 Install
 1. Right-click FOS_SchoolNotify_Windows.zip and choose Extract All.
-2. Open the extracted FOS-SchoolNotify folder.
+2. Extract the folder outside OneDrive, for example C:\FOS-SchoolNotify.
+   School data and the WhatsApp session are stored in
+   %LOCALAPPDATA%\FOS-SchoolNotify even if the program folder is synced.
 3. Double-click Install_SchoolNotify.bat.
 4. Wait until the window says Installation finished.
 5. Double-click the desktop shortcut FOS SchoolNotify.
@@ -32,14 +35,32 @@ Double-click Stop_SchoolNotify.bat, or close the SchoolNotify window.
 Start again later
 Double-click the desktop shortcut FOS SchoolNotify, or Start_SchoolNotify.bat.
 
+Upgrade an existing installation
+1. Run Stop_SchoolNotify.bat.
+2. Extract the new ZIP outside OneDrive.
+3. Double-click Upgrade_SchoolNotify.bat.
+4. The upgrade copies the new program to
+   %LOCALAPPDATA%\FOS-SchoolNotify\app
+   and keeps the database, students, attendance, settings, and templates
+   in %LOCALAPPDATA%\FOS-SchoolNotify.
+
 Connect WhatsApp
 1. Open WhatsApp Setup.
 2. Choose QR Code and scan it with WhatsApp on the phone:
    WhatsApp > Linked Devices > Link a Device.
-3. Or choose Mobile Number and type the pairing code shown on the computer into WhatsApp.
-4. The login is saved on this computer and restored the next time you start SchoolNotify.
-5. If the WhatsApp helper stops, SchoolNotify starts it again automatically.
-6. Use Refresh connection diagnostics if linking fails.
+   If the QR code expires, click Refresh QR code.
+3. Or choose Mobile Number. Type the Omani number with or without +968,
+   then click Get pairing code.
+   On the phone choose Link with phone number and enter the code shown.
+   If the code expires, click Request a new pairing code.
+4. WhatsApp is connected only when the status says Connected.
+   A QR code or pairing code alone is not a finished login.
+5. The login is saved on this computer and restored the next time you start SchoolNotify.
+6. If the WhatsApp helper stops, SchoolNotify starts it again automatically.
+7. If the saved WhatsApp login is damaged, use Reset WhatsApp Connection.
+   That removes only the WhatsApp login. School records stay in place.
+8. Use Run Connection Diagnostics if linking fails.
+   Send Now and Send test message stay disabled until WhatsApp is Connected.
 
 Official WhatsApp Cloud API
 This remains available. Put the phone number ID and access token in local-secrets.env,
@@ -76,6 +97,7 @@ Where data is stored
 Do not share this folder, backup files, or the WhatsApp session folder.
 
 If something fails
-Open WhatsApp Setup and click Refresh connection diagnostics.
+Open WhatsApp Setup and click Run Connection Diagnostics.
+You can also restart the helper, reset only the WhatsApp login, open the log folder, or export a diagnostic report.
 Logs are in:
 %LOCALAPPDATA%\FOS-SchoolNotify\logs
