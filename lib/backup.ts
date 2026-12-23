@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { readLanPolicy, writeLanPolicy, type LanPolicy } from "./lan-policy";
 import { listAttendance, listJobs, listStudents, listTemplates } from "./school";
 
 export type SchoolBackup = {
@@ -9,6 +10,7 @@ export type SchoolBackup = {
   templates: unknown[];
   settings: Record<string, unknown>;
   jobs: { id: string; data: string; state: string; due: string; dedupe: string; detail: string }[];
+  lanPolicy?: LanPolicy;
 };
 
 export async function exportBackup(): Promise<SchoolBackup> {
@@ -23,6 +25,7 @@ export async function exportBackup(): Promise<SchoolBackup> {
     templates: await listTemplates(),
     settings,
     jobs: await sql("select id, data, state, due, dedupe, detail from jobs order by due"),
+    lanPolicy: readLanPolicy(),
   };
 }
 
@@ -77,5 +80,6 @@ export async function restoreBackup(input: unknown): Promise<{ students: number;
       ],
     );
   }
+  if (backup.lanPolicy && typeof backup.lanPolicy === "object") writeLanPolicy(backup.lanPolicy);
   return { students: backup.students.length, attendance: backup.attendance.length, jobs: backup.jobs.length };
 }

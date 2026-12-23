@@ -1,9 +1,11 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { createServer, request as httpRequest } from "node:http";
+import { createServer as createHttpServer, request as httpRequest } from "node:http";
+import { createServer as createHttpsServer } from "node:https";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { addressAllowed, deniedPage, isLoopback, normalizeAddress, readLanPolicy } from "./lan-access.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicPort = Number(process.env.SCHOOLNOTIFY_PORT || 43123);
@@ -84,10 +86,6 @@ function same(a, b) {
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
-function isLoopback(address) {
-  return address === "127.0.0.1" || address === "::1" || address === ":ffff:127.0.0.1";
-}
-
 function loginPage(error = "") {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SchoolNotify local access</title>
   <style>body{font:16px Segoe UI,Arial,sans-serif;background:#f1f5f9;color:#24354a}main{max-width:420px;margin:12vh auto;background:#fff;padding:24px;border-radius:12px}input,button{font:inherit;padding:10px;width:100%;margin-top:8px}button{background:#244c79;color:#fff;border:0;border-radius:7px}</style>
@@ -105,7 +103,6 @@ process.env.SCHOOLNOTIFY_LOCAL = "1";
 process.env.SCHOOLNOTIFY_DATA_DIR = dataDir;
 process.env.PUPPETEER_SKIP_DOWNLOAD = process.env.PUPPETEER_SKIP_DOWNLOAD || "true";
 
-const accessCode = lan ? lanSecret() : "";
 let child = null;
 let stopping = false;
 let restarts = 0;
@@ -157,8 +154,14 @@ function startNext() {
   });
 }
 
-function proxy(req, res) {
-  const headers = { ...req.headers, host: `127.0.0.1:${internalPort}` };
+function proxy(req, res, remote, https) {
+  const headers = {
+    ...req.headers,
+    host: `127.0.0.1:${internalPort}`,
+    "x-schoolnotify-client": normalizeAddress(remote),
+    "x-forwarded-for": normalizeAddress(remote),
+    "x-forwarded-proto": https ? "https" : "http",
+  };
   const upstream = httpRequest(
     { hostname: "127.0.0.1", port: internalPort, path: req.url, method: req.method, headers },
     (incoming) => {
@@ -173,41 +176,72 @@ function proxy(req, res) {
   req.pipe(upstream);
 }
 
-const gateway = createServer((req, res) => {
+const startupPolicy = readLanPolicy(dataDir);
+const useHttps = lan && startupPolicy.https;
+if (lan && !existsSync(path.join(dataDir, "lan-policy.json"))) {
+  writeFileSync(path.join(dataDir, "lan-policy.json"), JSON.stringify({ requireAccessCode: false, allowedIps: [], https: true }, null, 2));
+}
+if (useHttps) {
+  const cert = spawnSync(process.execPath, [path.join(root, "scripts", "ensure-lan-cert.mjs")], {
+    cwd: root,
+    env: { ...process.env, SCHOOLNOTIFY_DATA_DIR: dataDir },
+    encoding: "utf8",
+  });
+  if (cert.status !== 0 || !existsSync(path.join(dataDir, "lan-key.pem")) || !existsSync(path.join(dataDir, "lan-cert.pem"))) {
+    process.stderr.write(cert.stderr || cert.stdout || "Could not create the school network HTTPS certificate.\n");
+    process.exit(1);
+  }
+}
+
+function handleRequest(req, res) {
   const remote = req.socket.remoteAddress || "";
   const localCaller = isLoopback(remote);
+  const policy = readLanPolicy(dataDir);
   if (lan && !localCaller) {
-    if (req.method === "POST" && req.url === "/__lan-login") {
-      let body = "";
-      req.on("data", (chunk) => {
-        body += chunk;
-        if (body.length > 4000) req.destroy();
-      });
-      req.on("end", () => {
-        const code = new URLSearchParams(body).get("code") || "";
-        if (!same(code, accessCode)) {
-          res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-          res.end(loginPage("The access code is not correct."));
-          return;
-        }
-        res.writeHead(302, {
-          location: "/",
-          "set-cookie": `schoolnotify_lan=${cookieValue(accessCode)}; HttpOnly; SameSite=Strict; Path=/`,
-          "cache-control": "no-store",
-        });
-        res.end();
-      });
+    if (!addressAllowed(remote, policy.allowedIps)) {
+      res.writeHead(403, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      res.end(deniedPage("This computer is not on the authorized school network, or it is not on the approved computer list."));
       return;
     }
-    const presented = cookies(req.headers.cookie).schoolnotify_lan || "";
-    if (!same(presented, cookieValue(accessCode))) {
-      res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-      res.end(loginPage());
-      return;
+    if (policy.requireAccessCode) {
+      const accessCode = lanSecret();
+      if (req.method === "POST" && req.url === "/__lan-login") {
+        let body = "";
+        req.on("data", (chunk) => {
+          body += chunk;
+          if (body.length > 4000) req.destroy();
+        });
+        req.on("end", () => {
+          const code = new URLSearchParams(body).get("code") || "";
+          if (!same(code, accessCode)) {
+            res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+            res.end(loginPage("The access code is not correct."));
+            return;
+          }
+          const secure = useHttps ? "; Secure" : "";
+          res.writeHead(302, {
+            location: "/",
+            "set-cookie": `schoolnotify_lan=${cookieValue(accessCode)}; HttpOnly; SameSite=Strict; Path=/${secure}`,
+            "cache-control": "no-store",
+          });
+          res.end();
+        });
+        return;
+      }
+      const presented = cookies(req.headers.cookie).schoolnotify_lan || "";
+      if (!same(presented, cookieValue(accessCode))) {
+        res.writeHead(401, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+        res.end(loginPage());
+        return;
+      }
     }
   }
-  proxy(req, res);
-});
+  proxy(req, res, remote, useHttps);
+}
+
+const gateway = useHttps
+  ? createHttpsServer({ key: readFileSync(path.join(dataDir, "lan-key.pem")), cert: readFileSync(path.join(dataDir, "lan-cert.pem")) }, handleRequest)
+  : createHttpServer(handleRequest);
 
 const pidFile = path.join(dataDir, "schoolnotify.pid");
 writeFileSync(pidFile, String(process.pid));
@@ -233,10 +267,16 @@ function probeReady() {
 }
 
 gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
-  log(`SchoolNotify is starting at http://127.0.0.1:${publicPort}`);
+  const scheme = useHttps ? "https" : "http";
+  log(`SchoolNotify is starting at ${scheme}://127.0.0.1:${publicPort}`);
   if (lan) {
-    log(`School network access is on. Other authorized computers must enter the access code in ${path.join(dataDir, "lan-access.txt")}`);
-    log(`LAN access code: ${accessCode}`);
+    const policy = readLanPolicy(dataDir);
+    log("School network access is on. Authorized school computers can open the dashboard directly.");
+    if (policy.requireAccessCode) log(`LAN access code authentication is on. The code is in ${path.join(dataDir, "lan-access.txt")}`);
+    else log("LAN access code authentication is off.");
+    if (policy.allowedIps.length) log(`Approved computers: ${policy.allowedIps.join(", ")}`);
+    else log("Access is limited to private school-network addresses. School IT can restrict this further in Settings.");
+    if (useHttps) log(`HTTPS certificate for school IT: ${path.join(dataDir, "lan-cert.cer")}`);
   } else {
     log("Listening on this computer only. Other computers cannot open the portal.");
   }

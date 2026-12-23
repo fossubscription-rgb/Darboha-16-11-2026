@@ -543,6 +543,7 @@ export function SchoolNotify() {
               <h3>School preferences</h3>
               <SettingsForm settings={state.settings} onSaved={async () => { await load(); setNotice("Settings saved."); }} />
             </section>
+            <LanNetworkForm onSaved={(message) => setNotice(message)} />
             <section className="panel">
               <h3>Data protection</h3>
               <p>Student and parent records are stored in the app database and are available only to signed-in staff. Access uses Grok Build sign-in; this upgrade does not add a separate local password. API credentials are kept in App Secrets, not in the browser.</p>
@@ -781,6 +782,35 @@ function WhatsAppForm({ settings, templates, waStatus, onSaved }: { settings: Re
         <button type="button" className="secondary" onClick={() => api("settings", { apiVersion, testPhone, transport: "api" }).then(onSaved)}>Save and use official API</button>
       </details>
     </div>
+  );
+}
+
+function LanNetworkForm({ onSaved }: { onSaved: (message: string) => void }) {
+  const [policy, setPolicy] = useState<{ requireAccessCode: boolean; allowedIps: string[]; https: boolean; certificatePath: string; canEdit: boolean } | null>(null);
+  const [requireAccessCode, setRequireAccessCode] = useState(false);
+  const [https, setHttps] = useState(true);
+  const [allowedIps, setAllowedIps] = useState("");
+  useEffect(() => {
+    fetch("/api/lan-settings").then(async (response) => {
+      if (!response.ok) return;
+      const body = await response.json();
+      setPolicy(body);
+      setRequireAccessCode(body.requireAccessCode === true);
+      setHttps(body.https !== false);
+      setAllowedIps((body.allowedIps || []).join("\n"));
+    }).catch(() => undefined);
+  }, []);
+  if (!policy) return null;
+  return (
+    <section className="panel">
+      <h3>School network access</h3>
+      <p className="muted">Authorized school computers open the school network address directly. Access stays limited to the school network. School IT manages the firewall and which computers are approved.</p>
+      <label><input type="checkbox" checked={requireAccessCode} disabled={!policy.canEdit} onChange={(event) => setRequireAccessCode(event.target.checked)} /> Require the LAN access code</label>
+      <label><input type="checkbox" checked={https} disabled={!policy.canEdit} onChange={(event) => setHttps(event.target.checked)} /> Use HTTPS on the school network</label>
+      <label>Approved computers or IP addresses<textarea value={allowedIps} disabled={!policy.canEdit} onChange={(event) => setAllowedIps(event.target.value)} placeholder="One address per line. Leave empty to allow the private school network." /></label>
+      <p className="muted">Certificate for school IT: {policy.certificatePath}</p>
+      {policy.canEdit ? <button type="button" onClick={() => api("lan-settings", { requireAccessCode, https, allowedIps }).then(() => onSaved("School network settings saved. Restart school network access if you changed HTTPS."))}>Save school network settings</button> : <p className="muted">Change these settings on the SchoolNotify computer.</p>}
+    </section>
   );
 }
 

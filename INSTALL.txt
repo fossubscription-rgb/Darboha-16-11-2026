@@ -92,8 +92,13 @@ Do not copy the published website database.
 
 Other computers in the school
 Use Start_SchoolNotify_LAN.bat only if authorized staff need access from another
-school computer. Those computers must enter the access code in:
-%LOCALAPPDATA%\FOS-SchoolNotify\lan-access.txt
+school computer. Those computers open the school network address directly and
+see the dashboard. They do not enter an access code, username, or password.
+An administrator can turn the access code back on in Settings, and can list the
+approved computers or IP addresses. Leave the list empty to allow the private
+school network. School IT should allow port 43123 only on the school network
+and can install %LOCALAPPDATA%\FOS-SchoolNotify\lan-cert.cer so browsers trust
+the HTTPS address. Restart school network access after changing HTTPS.
 
 Where data is stored
 %LOCALAPPDATA%\FOS-SchoolNotify
