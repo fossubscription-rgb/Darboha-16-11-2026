@@ -544,6 +544,7 @@ export function SchoolNotify() {
               <SettingsForm settings={state.settings} onSaved={async () => { await load(); setNotice("Settings saved."); }} />
             </section>
             <LanNetworkForm onSaved={(message) => setNotice(message)} />
+            <RemoteAccessForm onSaved={(message) => setNotice(message)} />
             <section className="panel">
               <h3>Data protection</h3>
               <p>Student and parent records are stored in the app database and are available only to signed-in staff. Access uses Grok Build sign-in; this upgrade does not add a separate local password. API credentials are kept in App Secrets, not in the browser.</p>
@@ -810,6 +811,100 @@ function LanNetworkForm({ onSaved }: { onSaved: (message: string) => void }) {
       <label>Approved computers or IP addresses<textarea value={allowedIps} disabled={!policy.canEdit} onChange={(event) => setAllowedIps(event.target.value)} placeholder="One address per line. Leave empty to allow the private school network." /></label>
       <p className="muted">Certificate for school IT: {policy.certificatePath}</p>
       {policy.canEdit ? <button type="button" onClick={() => api("lan-settings", { requireAccessCode, https, allowedIps }).then(() => onSaved("School network settings saved. Restart school network access if you changed HTTPS."))}>Save school network settings</button> : <p className="muted">Change these settings on the SchoolNotify computer.</p>}
+    </section>
+  );
+}
+
+function RemoteAccessForm({ onSaved }: { onSaved: (message: string) => void }) {
+  const [remote, setRemote] = useState<{ enabled: boolean; url: string; autoStart: boolean; autoReconnect: boolean; allowedIps: string[]; warningAccepted: boolean; tokenConfigured: boolean; connectionStatus: string; connectionDetail: string; canEdit: boolean } | null>(null);
+  const [enabled, setEnabled] = useState(false);
+  const [url, setUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [autoStart, setAutoStart] = useState(true);
+  const [autoReconnect, setAutoReconnect] = useState(true);
+  const [allowedIps, setAllowedIps] = useState("");
+  const [wizard, setWizard] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const loadRemote = () => fetch("/api/remote-access").then(async (response) => {
+      if (!response.ok || !active) return;
+      const body = await response.json();
+      setRemote(body);
+      setEnabled(body.enabled === true);
+      setUrl(body.url || "");
+      setAutoStart(body.autoStart !== false);
+      setAutoReconnect(body.autoReconnect !== false);
+      setAllowedIps((body.allowedIps || []).join("\n"));
+    }).catch(() => undefined);
+    loadRemote();
+    const timer = setInterval(loadRemote, 4000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
+  if (!remote) return null;
+  const save = (nextEnabled: boolean, accepted: boolean) => api("remote-access", {
+    enabled: nextEnabled,
+    url,
+    token,
+    autoStart,
+    autoReconnect,
+    allowedIps,
+    warningAccepted: accepted,
+  }).then(() => {
+    setToken("");
+    onSaved(nextEnabled ? "Remote access saved. Employees can open the HTTPS link directly." : "Remote access is off.");
+  });
+  return (
+    <section className="panel">
+      <h3>Remote Access</h3>
+      <p className="muted">Employees open the permanent HTTPS link in a browser. They do not install software, a VPN, or enter a username, password, email code, or access code.</p>
+      <p>Connection Status: {remote.connectionStatus}{remote.connectionDetail ? ` · ${remote.connectionDetail}` : ""}</p>
+      <label>Remote Access URL<input value={url} disabled={!remote.canEdit} onChange={(event) => setUrl(event.target.value)} placeholder="https://schoolnotify.example.com" /></label>
+      <div className="row">
+        <button type="button" className="secondary" disabled={!url} onClick={() => navigator.clipboard.writeText(url).then(() => onSaved("Remote access link copied."))}>Copy Link</button>
+      </div>
+      <label><input type="checkbox" checked={enabled} disabled={!remote.canEdit} onChange={(event) => setEnabled(event.target.checked)} /> Enable Remote Access</label>
+      <label><input type="checkbox" checked={autoStart} disabled={!remote.canEdit} onChange={(event) => setAutoStart(event.target.checked)} /> Automatic Startup</label>
+      <label><input type="checkbox" checked={autoReconnect} disabled={!remote.canEdit} onChange={(event) => setAutoReconnect(event.target.checked)} /> Automatic Reconnection</label>
+      <label>Optional IP restriction<textarea value={allowedIps} disabled={!remote.canEdit} onChange={(event) => setAllowedIps(event.target.value)} placeholder="Leave empty to allow any employee who has the link. One address per line to restrict access." /></label>
+      {remote.canEdit ? (
+        <>
+          <button type="button" className="secondary" onClick={() => setWizard(true)}>Cloudflare setup wizard</button>
+          <button type="button" onClick={() => {
+            if (enabled && !remote.warningAccepted) {
+              const accepted = confirm("Warning: unrestricted public access means anyone who has the Remote Access URL can open student and parent records, attendance, and WhatsApp sending. There is no login page, password, or access code. Continue only if the school accepts this risk.");
+              if (!accepted) return;
+              save(true, true);
+              return;
+            }
+            if (enabled && allowedIps.trim() === "") {
+              const accepted = confirm("Warning: no IP restriction is set. Anyone who has the Remote Access URL can open SchoolNotify from anywhere. Continue?");
+              if (!accepted) return;
+            }
+            save(enabled, true);
+          }}>Save remote access settings</button>
+        </>
+      ) : <p className="muted">Change remote access on the SchoolNotify computer.</p>}
+      {wizard && remote.canEdit ? (
+        <div>
+          <p><strong>Warning:</strong> After this setup, the dashboard opens from the HTTPS link with no login. Anyone who has the link can see student and parent information unless you add an IP restriction.</p>
+          <p>1. Create a free Cloudflare account and add the school domain, or another domain the school controls.</p>
+          <p>2. In Cloudflare Zero Trust, create a tunnel. Set the public hostname service to http://127.0.0.1:43125.</p>
+          <p>3. Copy the tunnel token and the permanent HTTPS hostname. Do not type commands.</p>
+          <label>Cloudflare tunnel token<input value={token} onChange={(event) => setToken(event.target.value)} placeholder={remote.tokenConfigured ? "Token saved. Paste a new token only to replace it." : "Paste the tunnel token"} /></label>
+          <label>Permanent HTTPS URL<input value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://schoolnotify.example.com" /></label>
+          <button type="button" onClick={() => {
+            const accepted = confirm("Warning: enabling remote access publishes SchoolNotify on the internet with no username, password, email verification, or access code. Student and parent records will be visible to anyone who has the link. Enable remote access?");
+            if (!accepted) return;
+            setEnabled(true);
+            api("remote-access", { enabled: true, url, token, autoStart, autoReconnect, allowedIps, warningAccepted: true }).then(() => {
+              setToken("");
+              setWizard(false);
+              onSaved("Remote access enabled. Share the HTTPS link only with authorized school employees.");
+            });
+          }}>Finish setup and enable remote access</button>
+          <button type="button" className="secondary" onClick={() => setWizard(false)}>Close wizard</button>
+        </div>
+      ) : null}
     </section>
   );
 }

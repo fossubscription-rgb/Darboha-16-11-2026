@@ -67,6 +67,8 @@ if (existsSync(packagedLibrary)) {
 
 const verified = verifyWindowsNative(stage);
 console.log(`Windows native dependencies verified for Next.js ${verified.nextVersion}.`);
+const cloudflared = path.join(stage, "runtime", "cloudflared", "cloudflared.exe");
+if (!existsSync(cloudflared)) throw new Error("The Windows package is missing cloudflared.exe.");
 
 const forbidden = [
   "local-secrets.env",

@@ -1,5 +1,6 @@
 import { sql } from "./db";
 import { readLanPolicy, writeLanPolicy, type LanPolicy } from "./lan-policy";
+import { readRemoteConfig, writeRemoteConfig, type RemoteAccessConfig } from "./remote-access";
 import { listAttendance, listJobs, listStudents, listTemplates } from "./school";
 
 export type SchoolBackup = {
@@ -11,6 +12,7 @@ export type SchoolBackup = {
   settings: Record<string, unknown>;
   jobs: { id: string; data: string; state: string; due: string; dedupe: string; detail: string }[];
   lanPolicy?: LanPolicy;
+  remoteAccess?: Omit<RemoteAccessConfig, never>;
 };
 
 export async function exportBackup(): Promise<SchoolBackup> {
@@ -26,6 +28,7 @@ export async function exportBackup(): Promise<SchoolBackup> {
     settings,
     jobs: await sql("select id, data, state, due, dedupe, detail from jobs order by due"),
     lanPolicy: readLanPolicy(),
+    remoteAccess: readRemoteConfig(),
   };
 }
 
@@ -81,5 +84,8 @@ export async function restoreBackup(input: unknown): Promise<{ students: number;
     );
   }
   if (backup.lanPolicy && typeof backup.lanPolicy === "object") writeLanPolicy(backup.lanPolicy);
+  if (backup.remoteAccess && typeof backup.remoteAccess === "object") {
+    writeRemoteConfig({ ...backup.remoteAccess, enabled: false });
+  }
   return { students: backup.students.length, attendance: backup.attendance.length, jobs: backup.jobs.length };
 }

@@ -5,7 +5,9 @@ import { createServer as createHttpsServer } from "node:https";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, unlinkSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn as spawnTunnel } from "node:child_process";
 import { addressAllowed, deniedPage, isLoopback, normalizeAddress, readLanPolicy } from "./lan-access.mjs";
+import { cloudflaredPath, readRemoteConfig, readRemoteToken, tunnelClientIp, writeRemoteStatus } from "./remote-access.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicPort = Number(process.env.SCHOOLNOTIFY_PORT || 43123);
@@ -116,6 +118,7 @@ function failStartup(code) {
     process.stdout.write("\nStartup error:\n" + detail + "\n");
   }
   gateway.close();
+  tunnelGateway.close();
   try { unlinkSync(pidFile); } catch {}
   process.exit(code || 1);
 }
@@ -154,11 +157,12 @@ function startNext() {
   });
 }
 
-function proxy(req, res, remote, https) {
+function proxy(req, res, remote, https, remoteVisitor = false) {
   const headers = {
     ...req.headers,
     host: `127.0.0.1:${internalPort}`,
     "x-schoolnotify-client": normalizeAddress(remote),
+    "x-schoolnotify-remote": remoteVisitor ? "1" : "0",
     "x-forwarded-for": normalizeAddress(remote),
     "x-forwarded-proto": https ? "https" : "http",
   };
@@ -239,6 +243,35 @@ function handleRequest(req, res) {
   proxy(req, res, remote, useHttps);
 }
 
+function handleTunnelRequest(req, res) {
+  const peer = req.socket.remoteAddress || "";
+  if (!isLoopback(peer)) {
+    res.writeHead(403, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(deniedPage("Remote access accepts connections only from the Cloudflare tunnel on this computer."));
+    return;
+  }
+  const visitor = tunnelClientIp(req);
+  if (!visitor) {
+    proxy(req, res, peer, true);
+    return;
+  }
+  const config = readRemoteConfig(dataDir);
+  if (!config.enabled) {
+    res.writeHead(403, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(deniedPage("Remote access is turned off."));
+    return;
+  }
+  if (config.allowedIps.length && !addressAllowed(visitor, config.allowedIps)) {
+    res.writeHead(403, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+    res.end(deniedPage("This computer is not on the approved remote access list."));
+    return;
+  }
+  proxy(req, res, visitor, true, true);
+}
+
+const tunnelPort = Number(process.env.SCHOOLNOTIFY_TUNNEL_PORT || 43125);
+const tunnelGateway = createHttpServer(handleTunnelRequest);
+
 const gateway = useHttps
   ? createHttpsServer({ key: readFileSync(path.join(dataDir, "lan-key.pem")), cert: readFileSync(path.join(dataDir, "lan-cert.pem")) }, handleRequest)
   : createHttpServer(handleRequest);
@@ -287,9 +320,98 @@ gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
 
 startNext();
 
+let tunnelChild = null;
+let tunnelStopping = false;
+let tunnelRestarts = 0;
+let tunnelWanted = false;
+
+function stopTunnel() {
+  tunnelStopping = true;
+  tunnelWanted = false;
+  if (tunnelChild) tunnelChild.kill();
+  tunnelChild = null;
+  try { unlinkSync(path.join(dataDir, "cloudflared.pid")); } catch {}
+}
+
+function startTunnel(reason) {
+  const config = readRemoteConfig(dataDir);
+  const token = readRemoteToken(dataDir);
+  if (!config.enabled || !token) {
+    writeRemoteStatus(dataDir, config.enabled ? "Error" : "Disabled", config.enabled ? "Cloudflare tunnel token is missing." : "");
+    return;
+  }
+  if (tunnelChild) return;
+  tunnelStopping = false;
+  writeRemoteStatus(dataDir, reason === "reconnect" ? "Reconnecting" : "Starting", "Starting the Cloudflare tunnel.");
+  const binary = cloudflaredPath(root);
+  tunnelChild = spawnTunnel(binary, ["tunnel", "--no-autoupdate", "--protocol", "http2", "run", "--token", token], {
+    cwd: root,
+    stdio: ["ignore", "pipe", "pipe"],
+    windowsHide: true,
+  });
+  writeFileSync(path.join(dataDir, "cloudflared.pid"), String(tunnelChild.pid || ""));
+  const onLog = (chunk) => {
+    const text = String(chunk);
+    appendFileSync(path.join(logDir, "cloudflared.log"), text.replaceAll(token, "[token]"));
+    if (/Registered tunnel connection|Connection registered/i.test(text)) {
+      tunnelRestarts = 0;
+      writeRemoteStatus(dataDir, "Connected", "Remote access is connected.");
+    }
+  };
+  tunnelChild.stdout.on("data", onLog);
+  tunnelChild.stderr.on("data", onLog);
+  tunnelChild.on("error", (error) => {
+    tunnelChild = null;
+    writeRemoteStatus(dataDir, "Error", error.message || "Could not start cloudflared.");
+  });
+  tunnelChild.on("exit", (code) => {
+    tunnelChild = null;
+    if (tunnelStopping || stopping) return;
+    const latest = readRemoteConfig(dataDir);
+    if (!latest.enabled || !latest.autoReconnect) {
+      tunnelWanted = false;
+      writeRemoteStatus(dataDir, "Disconnected", `Cloudflare tunnel stopped with code ${code ?? "unknown"}.`);
+      return;
+    }
+    tunnelWanted = true;
+    tunnelRestarts += 1;
+    writeRemoteStatus(dataDir, "Reconnecting", "Cloudflare tunnel stopped. Reconnecting.");
+    setTimeout(() => startTunnel("reconnect"), Math.min(15000, 1000 * tunnelRestarts));
+  });
+}
+
+function syncTunnel() {
+  const config = readRemoteConfig(dataDir);
+  const connectFile = path.join(dataDir, "remote-access-connect");
+  if (existsSync(connectFile)) {
+    try { unlinkSync(connectFile); } catch {}
+    if (config.enabled) tunnelWanted = true;
+  }
+  if (!config.enabled) {
+    if (tunnelChild || tunnelWanted) stopTunnel();
+    writeRemoteStatus(dataDir, "Disabled", "");
+    return;
+  }
+  if (!tunnelWanted) {
+    if (!tunnelChild) writeRemoteStatus(dataDir, "Disconnected", config.autoStart ? "" : "Remote access is enabled. Automatic startup is off.");
+    return;
+  }
+  if (!tunnelChild) startTunnel(tunnelRestarts > 0 ? "reconnect" : "start");
+}
+
+tunnelGateway.listen(tunnelPort, "127.0.0.1", () => {
+  log(`Remote access origin is listening on 127.0.0.1:${tunnelPort}. Point the Cloudflare public hostname to http://127.0.0.1:${tunnelPort}`);
+  const config = readRemoteConfig(dataDir);
+  tunnelWanted = config.enabled && config.autoStart;
+  syncTunnel();
+  setInterval(syncTunnel, 3000);
+});
+
 function shutdown() {
   stopping = true;
+  stopTunnel();
   gateway.close();
+  tunnelGateway.close();
   if (child) child.kill();
   try { unlinkSync(pidFile); } catch {}
   process.exit(0);

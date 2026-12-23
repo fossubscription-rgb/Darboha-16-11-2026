@@ -16,6 +16,11 @@ if exist "%DATA%\schoolnotify.pid" (
 )
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":43123 .*LISTENING"') do taskkill /PID %%P /T /F >nul 2>nul
 for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":43124 .*LISTENING"') do taskkill /PID %%P /T /F >nul 2>nul
+for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":43125 .*LISTENING"') do taskkill /PID %%P /T /F >nul 2>nul
+if exist "%DATA%\cloudflared.pid" (
+  set /p TUNNEL_PID=<"%DATA%\cloudflared.pid"
+  if defined TUNNEL_PID taskkill /PID %TUNNEL_PID% /T /F >nul 2>nul
+)
 
 set "DATA=%LOCALAPPDATA%\FOS-SchoolNotify"
 set "TARGET=%LOCALAPPDATA%\FOS-SchoolNotify\app"
@@ -38,6 +43,18 @@ if not exist "%TARGET%" mkdir "%TARGET%"
 
 if exist "%DATA%\backups" (
   echo Existing school data folder found. It will not be deleted.
+)
+
+echo Backing up existing school data before the upgrade.
+call "%~dp0Use_Local_Node.bat"
+if errorlevel 1 exit /b 1
+set "SCHOOLNOTIFY_DATA_DIR=%DATA%"
+"%NODE_EXE%" "%~dp0scripts\backup-before-upgrade.mjs"
+if errorlevel 1 (
+  echo The upgrade stopped because the existing data could not be backed up.
+  echo School records were not changed.
+  pause
+  exit /b 1
 )
 
 robocopy "%~dp0." "%TARGET%" /E /XD windows-package windows-package-assets .git .wa-session .wa-temporary .pglite .schoolnotify-data migration-in /XF local-secrets.env *.log /NFL /NDL /NJH /NJS /nc /ns /np

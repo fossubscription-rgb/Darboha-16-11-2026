@@ -249,7 +249,15 @@ export async function requireReadyTransport(): Promise<{ transport: "linked" | "
   return { transport, account: "" };
 }
 
+let dueJobs: Promise<void> = Promise.resolve();
+
 export async function processDueJobs(): Promise<void> {
+  const run = dueJobs.then(processDueJobsNow, processDueJobsNow);
+  dueJobs = run.then(() => undefined, () => undefined);
+  return run;
+}
+
+async function processDueJobsNow(): Promise<void> {
   const settings = await readSettings();
   await restoreLinkedSession(settings);
   if (process.env.SCHOOLNOTIFY_HOLD_SENDS === "1") return;
@@ -259,7 +267,11 @@ export async function processDueJobs(): Promise<void> {
     [now],
   );
   for (const row of due) {
-    await sql("update jobs set state = 'Sending' where id = $1 and state = 'Queued'", [row.id]);
+    const claimed = await sql<{ id: string }>(
+      "update jobs set state = 'Sending' where id = $1 and state = 'Queued' returning id",
+      [row.id],
+    );
+    if (!claimed.length) continue;
     const job = JSON.parse(row.data) as JobData;
     const result = job.transport === "linked" ? await sendLinked(job) : await sendOfficial(job);
     await sql("update jobs set state = $2, detail = $3 where id = $1", [row.id, result.state, result.detail]);
