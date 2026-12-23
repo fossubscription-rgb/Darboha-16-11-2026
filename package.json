@@ -19,6 +19,7 @@
     "qrcode": "1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "selfsigned": "^2.4.1",
     "whatsapp-web.js": "file:vendor/whatsapp-web.js"
   },
   "devDependencies": {
