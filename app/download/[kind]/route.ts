@@ -1,4 +1,5 @@
 import { requireViewer, fail } from "@/lib/auth";
+import { collectDiagnostics } from "@/lib/wa-diagnostics";
 import { exportBackup } from "@/lib/backup";
 import { workbookBuffer, IMPORT_HEADERS } from "@/lib/import";
 import { listJobs, listStudents } from "@/lib/school";
@@ -62,6 +63,16 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
       ),
       "fos-student-backup.xlsx",
     );
+  }
+  if (kind === "wa-diagnostics") {
+    const report = await collectDiagnostics();
+    return new Response(JSON.stringify(report, null, 2), {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "content-disposition": 'attachment; filename="schoolnotify-whatsapp-diagnostics.json"',
+        "cache-control": "private, no-store",
+      },
+    });
   }
   if (kind === "full-backup") {
     const backup = await exportBackup();

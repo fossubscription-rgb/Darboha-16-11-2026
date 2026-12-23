@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { createWriteStream, existsSync, mkdirSync, readdirSync, appendFileSync } from "node:fs";
+import { appendFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { helperLogPath, legacySessionRoot, sessionRoot } from "./local-paths";
+import { connectionMetaPath, helperLogPath, legacySessionRoot, sessionRoot } from "./local-paths";
 
 export type WaState = {
   status: string;
@@ -118,7 +118,7 @@ class Bridge {
         windowsHide: true,
       });
       this.proc = proc;
-      this.state = { status: "Starting" };
+      this.state = { status: "Starting WhatsApp" };
       proc.stdout?.setEncoding("utf8");
       proc.stdout?.on("data", (chunk: string) => {
         this.buffer += chunk;
@@ -163,12 +163,44 @@ class Bridge {
     if (action === "connect" && this.state.status === "Connected") this.restarts = 0;
     return value;
   }
+
+  async restartHelper(): Promise<void> {
+    this.stopping = true;
+    if (this.restartTimer) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = null;
+    }
+    const proc = this.proc;
+    this.proc = null;
+    if (proc && proc.exitCode === null) {
+      proc.kill();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    this.failAll("WhatsApp helper is restarting.");
+    this.stopping = false;
+    this.restarts = 0;
+    this.state = { status: "Starting WhatsApp", detail: "Restarting the WhatsApp helper." };
+    note("helper restart requested");
+    await this.start();
+  }
+}
+
+export function readConnectionMeta(): { lastError?: string; lastErrorAt?: string; lastConnectedAt?: string; sessionResetAt?: string } {
+  const file = connectionMetaPath();
+  if (!existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, "utf8")) as { lastError?: string; lastErrorAt?: string; lastConnectedAt?: string; sessionResetAt?: string };
+  } catch {
+    return {};
+  }
 }
 
 const cache = globalThis as unknown as { schoolNotifyBridge?: Bridge };
 
 export function getBridge(): Bridge {
-  cache.schoolNotifyBridge ??= new Bridge();
+  if (!cache.schoolNotifyBridge || typeof cache.schoolNotifyBridge.running !== "function") {
+    cache.schoolNotifyBridge = new Bridge();
+  }
   return cache.schoolNotifyBridge;
 }
 
@@ -192,7 +224,7 @@ export async function restoreLinkedSession(settings: Record<string, unknown>): P
   if (settings.waRemember === false || settings.waReconnect === false) return;
   if (!savedLinkedSession()) return;
   const bridge = getBridge();
-  if (!["Disconnected", "Error", "Reconnecting", "Starting"].includes(bridge.state.status) && bridge.running()) return;
+  if (!["Disconnected", "Error", "Reconnecting", "Starting WhatsApp", "Starting"].includes(bridge.state.status) && bridge.running()) return;
   try {
     await bridge.call("connect", { method: "qr", remember: true, reconnect: true });
   } catch (error) {

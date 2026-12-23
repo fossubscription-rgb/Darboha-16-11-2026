@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev --port 43123",
-    "build": "next build && node scripts/migrate.mjs",
+    "postinstall": "node scripts/patch-whatsapp-web.mjs",
+    "build": "node scripts/patch-whatsapp-web.mjs && next build && node scripts/migrate.mjs",
     "start": "next start --port 43123",
     "start:local": "node scripts/start-local.mjs",
-    "package:windows": "node scripts/package-windows.mjs",
+    "package:windows": "node scripts/prepare-windows-assets.mjs && node scripts/package-windows.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -18,7 +19,7 @@
     "qrcode": "1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "whatsapp-web.js": "1.34.7"
+    "whatsapp-web.js": "file:vendor/whatsapp-web.js"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

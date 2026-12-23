@@ -1,11 +1,19 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0."
 title Install FOS SchoolNotify
 echo Finland Oman School - SchoolNotify local installation
 echo This installer does not send WhatsApp messages.
 echo It does not need Cursor, GitHub, or the published website.
 echo.
+echo %~dp0 | find /I "OneDrive" >nul
+if not errorlevel 1 (
+  echo This folder is inside OneDrive. WhatsApp sessions will be stored in:
+  echo %LOCALAPPDATA%\FOS-SchoolNotify
+  echo For the most reliable connection, extract SchoolNotify outside OneDrive,
+  echo for example C:\FOS-SchoolNotify, then run this installer again.
+  echo.
+)
 
 call "%~dp0Use_Local_Node.bat"
 if errorlevel 1 (
@@ -67,11 +75,35 @@ if exist ".next\BUILD_ID" (
   )
 )
 
+echo Checking Windows native dependencies.
+"%NODE_EXE%" scripts\verify-windows-native.mjs
+if errorlevel 1 (
+  echo Installation stopped because a required Windows component is missing.
+  echo School records, settings, and the WhatsApp session were not changed.
+  pause
+  exit /b 1
+)
+
+echo Starting SchoolNotify long enough to confirm the backend responds.
+set "SCHOOLNOTIFY_LOCAL=1"
+set "SCHOOLNOTIFY_DATA_DIR=%DATA%"
+set "SCHOOLNOTIFY_HOLD_SENDS=1"
+set "DATABASE_URL="
+set "CURSOR_APP_ID="
+"%NODE_EXE%" scripts\install-health-check.mjs
+if errorlevel 1 (
+  echo Installation stopped because SchoolNotify did not start.
+  echo The startup error is shown above and saved in %DATA%\logs\schoolnotify.log
+  echo School records, settings, and the WhatsApp session were not changed.
+  pause
+  exit /b 1
+)
+
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Create_Desktop_Shortcut.ps1"
 if errorlevel 1 echo The desktop shortcut could not be created. You can still start SchoolNotify with Start_SchoolNotify.bat.
 
 echo.
-echo Installation finished. No WhatsApp messages were sent.
+echo Installation finished. The backend responded successfully. No WhatsApp messages were sent.
 echo Start the portal with the desktop shortcut FOS SchoolNotify, or Start_SchoolNotify.bat.
 echo Stop it with Stop_SchoolNotify.bat.
 echo Local data folder: %DATA%

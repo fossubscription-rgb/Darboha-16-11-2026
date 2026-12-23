@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const body = (await readJson(request)) as { method?: string; number?: string; remember?: boolean; reconnect?: boolean };
     const method = body.method === "phone" ? "phone" : "qr";
     const number = phone(body.number);
-    if (method === "phone" && !number) return fail("Enter a valid phone number");
+    if (method === "phone" && !number) return fail("Enter a valid Omani mobile number, with or without +968.");
     await writeSetting("transport", "linked");
     await writeSetting("waRemember", body.remember !== false);
     await writeSetting("waReconnect", body.reconnect !== false);
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
       remember: body.remember !== false,
       reconnect: body.reconnect !== false,
     });
-    return json(result);
+    return json({ ...(result as object), number });
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Could not start WhatsApp linking.");
   }

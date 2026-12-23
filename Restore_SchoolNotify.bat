@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0."
 title Restore FOS SchoolNotify
 call "%~dp0Use_Local_Node.bat"
 if errorlevel 1 exit /b 1

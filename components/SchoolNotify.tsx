@@ -76,7 +76,25 @@ export function SchoolNotify() {
   const [audience, setAudience] = useState<Record<string, unknown> | null>(null);
   const [wa, setWa] = useState<{ status: string; detail?: string; qr?: string; code?: string; phone?: string; progress?: number; transport?: string; apiReady?: boolean }>({ status: "Checking connection…" });
   const [pairPhone, setPairPhone] = useState(false);
-  const [diagnostics, setDiagnostics] = useState<{ helperRunning?: boolean; savedSession?: boolean; helperStatus?: string; helperDetail?: string; dataDir?: string; apiReady?: boolean; log?: string[] } | null>(null);
+  const [pairNumber, setPairNumber] = useState("");
+  const [diagnostics, setDiagnostics] = useState<{
+    helperRunning?: boolean;
+    savedSession?: boolean;
+    helperStatus?: string;
+    helperDetail?: string;
+    dataDir?: string;
+    apiReady?: boolean;
+    log?: string[];
+    nodeVersion?: string;
+    browserDetected?: boolean;
+    browserPath?: string;
+    puppeteerVersion?: string;
+    authenticationStatus?: string;
+    sessionStatus?: string;
+    lastError?: string;
+    lastConnectedAt?: string;
+    oneDriveRisk?: boolean;
+  } | null>(null);
 
   async function load() {
     const next = await api<State>("state");
@@ -420,7 +438,7 @@ export function SchoolNotify() {
                 setPairPhone(false);
                 await api("settings", { transport: "linked", waRemember: true, waReconnect: true });
                 await load();
-                setWa({ status: "Connecting" });
+                setWa({ status: "Starting WhatsApp" });
                 try { await api("wa-connect", { method: "qr", remember: true, reconnect: true }); }
                 finally { setWa(await api("wa-status")); }
               })}><span className="wa-icon">▦</span><strong>QR Code</strong><small>Scan with WhatsApp</small></button>
@@ -434,38 +452,79 @@ export function SchoolNotify() {
                   if (!number.trim()) throw new Error("Enter your mobile number first.");
                   await api("settings", { transport: "linked", waRemember: true, waReconnect: true });
                   await load();
-                  setWa({ status: "Connecting" });
-                  try { await api("wa-connect", { method: "phone", number, remember: true, reconnect: true }); }
-                  finally { setWa(await api("wa-status")); }
+                  setWa({ status: "Starting WhatsApp" });
+                  try {
+                    const started = await api<{ number?: string }>("wa-connect", { method: "phone", number, remember: true, reconnect: true });
+                    if (started.number) setPairNumber(started.number);
+                  } finally { setWa(await api("wa-status")); }
                 });
               }}>
-                <label>Mobile number (e.g. +968 XXXXXXXX)<input name="pairPhone" /></label>
+                <label>Mobile number, with or without +968<input name="pairPhone" defaultValue={pairNumber} /></label>
                 <button type="submit">Get pairing code</button>
               </form>
             ) : null}
             <div className="notice wa-status" aria-live="polite">
               <b>{wa.status}</b>{wa.phone ? ` · +${wa.phone}` : ""}
+              {pairNumber && pairPhone ? <p>Pairing number: +{pairNumber}</p> : null}
               {wa.progress != null ? <p>Loading {wa.progress}%</p> : null}
               {wa.detail ? <p>{wa.detail}</p> : null}
-              {wa.status === "Error" ? <p>Try QR Code again. Technical details are in whatsapp-helper.log.</p> : null}
+              {wa.status === "Waiting for Pairing Code" ? <p>Enter the code on the phone. A pairing code alone does not mean WhatsApp is connected.</p> : null}
+              {wa.status === "Waiting for QR Scan" ? <p>Keep this page open until the status changes to Connected.</p> : null}
+              {wa.status === "Error" ? <p>Use Connection diagnostics below. The helper log has the technical details.</p> : null}
               {wa.qr && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(wa.qr) ? <p><img width={240} height={240} alt="WhatsApp linking QR code" src={wa.qr} /></p> : null}
               {wa.code ? <p className="wa-code">{wa.code}</p> : null}
             </div>
-            {["Connected", "Connecting", "Scan QR code", "Enter pairing code", "Authenticated — loading", "Loading WhatsApp", "Reconnecting", "Error"].includes(wa.status) ? (
-              <button type="button" className="secondary" onClick={() => { if (confirm("Disconnect this linked WhatsApp account?")) run(async () => { await api("wa-disconnect", {}); setWa(await api("wa-status")); }); }}>Disconnect</button>
-            ) : null}
-            <p className="muted wa-note">On your phone: WhatsApp → Linked Devices → Link a Device.<br />Login is remembered automatically. Unofficial linked-device connection; account restrictions are possible.</p>
+            <div className="row">
+              {wa.status === "Waiting for QR Scan" ? (
+                <button type="button" className="secondary" onClick={() => run(async () => {
+                  setWa({ status: "Starting WhatsApp", detail: "Refreshing the QR code." });
+                  await api("wa-refresh", { method: "qr" });
+                  setWa(await api("wa-status"));
+                })}>Refresh QR code</button>
+              ) : null}
+              {pairPhone ? (
+                <button type="button" className="secondary" onClick={() => run(async () => {
+                  if (!pairNumber) throw new Error("Enter the mobile number and get a pairing code first.");
+                  setWa({ status: "Starting WhatsApp", detail: "Requesting a new pairing code." });
+                  await api("wa-refresh", { method: "phone", number: pairNumber });
+                  setWa(await api("wa-status"));
+                })}>Request a new pairing code</button>
+              ) : null}
+              {["Connected", "Starting WhatsApp", "Initialising Browser", "Waiting for QR Scan", "Waiting for Pairing Code", "Authenticating", "Reconnecting", "Error"].includes(wa.status) ? (
+                <button type="button" className="secondary" onClick={() => { if (confirm("Disconnect this linked WhatsApp account?")) run(async () => { await api("wa-disconnect", {}); setWa(await api("wa-status")); }); }}>Disconnect</button>
+              ) : null}
+              <button type="button" className="secondary" onClick={() => { if (confirm("Reset the WhatsApp connection? This removes only the saved WhatsApp login on this computer. Student records, attendance, message history, and settings stay in place.")) run(async () => { await api("wa-reset", { confirm: true }); setWa(await api("wa-status")); setNotice("WhatsApp connection reset. School records were kept."); }); }}>Reset WhatsApp Connection</button>
+            </div>
+            <p className="muted wa-note">On your phone: WhatsApp → Linked Devices → Link a Device. For a pairing code, choose Link with phone number instead.<br />Login is remembered automatically. Unofficial linked-device connection; account restrictions are possible. WhatsApp shows Connected only after the phone login finishes.</p>
             <div className="row">
               <button type="button" className="secondary" onClick={() => run(async () => {
+                await api("wa-restart", {});
+                setWa(await api("wa-status"));
                 setDiagnostics(await api("wa-diagnostics"));
-              })}>Refresh connection diagnostics</button>
+              })}>Restart WhatsApp Helper</button>
+              <button type="button" className="secondary" onClick={() => run(async () => {
+                setDiagnostics(await api("wa-diagnostics", {}));
+              })}>Run Connection Diagnostics</button>
+              <button type="button" className="secondary" onClick={() => run(async () => {
+                const opened = await api<{ opened?: boolean; folder?: string }>("wa-open-logs", {});
+                setNotice(opened.opened ? "Opened the log folder." : `Log folder: ${opened.folder || "unavailable"}`);
+              })}>Open Log Folder</button>
+              <a className="button secondary" href="/download/wa-diagnostics">Export Diagnostic Report</a>
             </div>
             {diagnostics ? (
               <section className="panel">
                 <h3>Connection diagnostics</h3>
-                <p>Helper process: {diagnostics.helperRunning ? "running" : "stopped"} · Status: {diagnostics.helperStatus}</p>
-                <p>Saved WhatsApp session: {diagnostics.savedSession ? "present" : "not saved"}</p>
+                <p>Helper process: {diagnostics.helperRunning ? "running" : "stopped"}</p>
+                <p>Node.js version: {diagnostics.nodeVersion || "unknown"}</p>
+                <p>Browser detection: {diagnostics.browserDetected ? "found" : "not found"}</p>
+                <p>Browser executable: {diagnostics.browserPath || "not found"}</p>
+                <p>Puppeteer version: {diagnostics.puppeteerVersion || "unknown"}</p>
+                <p>WhatsApp authentication: {diagnostics.authenticationStatus || diagnostics.helperStatus}</p>
+                <p>Session status: {diagnostics.sessionStatus || (diagnostics.savedSession ? "saved session present" : "not saved")}</p>
+                <p>Last connection error: {diagnostics.lastError || "none recorded"}</p>
+                <p>Last successful connection: {diagnostics.lastConnectedAt || "none recorded"}</p>
                 <p>Cloud API credentials: {diagnostics.apiReady ? "present" : "not configured"}</p>
+                {diagnostics.oneDriveRisk ? <p>This copy is running from a OneDrive folder. WhatsApp sessions are stored in the local application data folder instead.</p> : null}
                 {diagnostics.helperDetail ? <p>{diagnostics.helperDetail}</p> : null}
                 {diagnostics.dataDir ? <p className="muted">Local data folder: {diagnostics.dataDir}</p> : null}
                 <pre className="muted" style={{ whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto" }}>{(diagnostics.log || []).join("\n") || "No helper log lines yet."}</pre>
@@ -675,6 +734,8 @@ function SendPanel({
       {preview ? (
         <section className="panel">
           <h3>Review {preview.recipients.length} recipient(s)</h3>
+          <p>WhatsApp connection: {linked ? waStatus : (state.settings.whatsappConfigured ? "Cloud API configured" : "Cloud API not configured")}</p>
+          <p className="muted">Recipient readiness is separate from the WhatsApp connection. A recipient marked Recipient ready can be selected, and Send stays off until WhatsApp is Connected.</p>
           <p className="muted">Excluded: {preview.excluded.length} · Duplicates are disabled.</p>
           {preview.excluded.map((item) => <div className="error" key={item.id}>{item.id}: {item.reason}</div>)}
           <table>
@@ -685,7 +746,7 @@ function SendPanel({
                   <td><input type="checkbox" disabled={item.duplicate} checked={selected.includes(item.dedupe)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, item.dedupe] : current.filter((id) => id !== item.dedupe))} /></td>
                   <td>{item.phone}</td>
                   <td>{item.body}</td>
-                  <td>{item.duplicate ? "Duplicate" : "Ready"}</td>
+                  <td>{item.duplicate ? "Duplicate" : "Recipient ready"}</td>
                 </tr>
               ))}
             </tbody>

@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, rmSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { verifyWindowsNative } from "./windows-native.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "windows-package");
@@ -19,6 +20,7 @@ const include = [
   "migrations",
   "public",
   "scripts",
+  "vendor",
   "bridge.cjs",
   "package.json",
   "package-lock.json",
@@ -28,6 +30,7 @@ const include = [
   "README.md",
   "INSTALL.txt",
   "Install_SchoolNotify.bat",
+  "Upgrade_SchoolNotify.bat",
   "Start_SchoolNotify.bat",
   "Stop_SchoolNotify.bat",
   "Start_SchoolNotify_LAN.bat",
@@ -36,6 +39,7 @@ const include = [
   "Migrate_Existing_Data.bat",
   "Create_Desktop_Shortcut.ps1",
   "Use_Local_Node.bat",
+  "Join_Windows_Zip.bat",
   "local-secrets.env.example",
 ];
 
@@ -50,9 +54,19 @@ for (const extra of ["node_modules", ".next", "runtime"]) {
   if (!existsSync(from)) continue;
   cpSync(from, path.join(stage, extra), {
     recursive: true,
+    dereference: true,
     filter: (source) => !source.includes(`${path.sep}.next${path.sep}dev`) && !source.includes(`${path.sep}.next${path.sep}cache`),
   });
 }
+
+const packagedLibrary = path.join(stage, "node_modules", "whatsapp-web.js");
+if (existsSync(packagedLibrary)) {
+  rmSync(packagedLibrary, { recursive: true, force: true });
+  cpSync(path.join(root, "vendor", "whatsapp-web.js"), packagedLibrary, { recursive: true, dereference: true });
+}
+
+const verified = verifyWindowsNative(stage);
+console.log(`Windows native dependencies verified for Next.js ${verified.nextVersion}.`);
 
 const forbidden = [
   "local-secrets.env",

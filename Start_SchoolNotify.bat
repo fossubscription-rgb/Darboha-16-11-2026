@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0."
 title FOS SchoolNotify
 call "%~dp0Use_Local_Node.bat"
 if errorlevel 1 exit /b 1
@@ -11,6 +11,13 @@ if not exist "node_modules\next\package.json" (
 )
 if not exist ".next\BUILD_ID" (
   echo SchoolNotify has not been built yet. Run Install_SchoolNotify.bat first.
+  pause
+  exit /b 1
+)
+"%NODE_EXE%" scripts\verify-windows-native.mjs
+if errorlevel 1 (
+  echo SchoolNotify cannot start because a required Windows component is missing.
+  echo Run Install_SchoolNotify.bat again after installing the updated package.
   pause
   exit /b 1
 )
