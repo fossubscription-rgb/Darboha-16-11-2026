@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, rmSync, existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { verifyWindowsNative } from "./windows-native.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = path.join(root, "windows-package");
@@ -63,6 +64,9 @@ if (existsSync(packagedLibrary)) {
   rmSync(packagedLibrary, { recursive: true, force: true });
   cpSync(path.join(root, "vendor", "whatsapp-web.js"), packagedLibrary, { recursive: true, dereference: true });
 }
+
+const verified = verifyWindowsNative(stage);
+console.log(`Windows native dependencies verified for Next.js ${verified.nextVersion}.`);
 
 const forbidden = [
   "local-secrets.env",

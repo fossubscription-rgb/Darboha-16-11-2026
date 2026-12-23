@@ -25,6 +25,8 @@ Install
    %LOCALAPPDATA%\FOS-SchoolNotify even if the program folder is synced.
 3. Double-click Install_SchoolNotify.bat.
 4. Wait until the window says Installation finished.
+   Installation checks the Windows components and confirms the backend responds.
+   If startup fails, the window shows the actual error and does not say the app is ready.
 5. Double-click the desktop shortcut FOS SchoolNotify.
 6. The portal opens in your browser at http://127.0.0.1:43123
 7. Leave the black SchoolNotify window open while you use the portal.
@@ -41,8 +43,9 @@ Upgrade an existing installation
 3. Double-click Upgrade_SchoolNotify.bat.
 4. The upgrade copies the new program to
    %LOCALAPPDATA%\FOS-SchoolNotify\app
-   and keeps the database, students, attendance, settings, and templates
-   in %LOCALAPPDATA%\FOS-SchoolNotify.
+   and keeps the database, students, attendance, settings, WhatsApp session,
+   and templates in %LOCALAPPDATA%\FOS-SchoolNotify.
+5. The upgrade finishes only after the backend responds successfully.
 
 Connect WhatsApp
 1. Open WhatsApp Setup.

@@ -30,6 +30,17 @@ function log(line) {
   process.stdout.write(text);
 }
 
+function logChunk(chunk) {
+  appendFileSync(path.join(logDir, "schoolnotify.log"), chunk);
+  process.stdout.write(chunk);
+}
+
+function recentLog() {
+  const file = path.join(logDir, "schoolnotify.log");
+  if (!existsSync(file)) return "";
+  return readFileSync(file, "utf8").split(/\r?\n/).filter(Boolean).slice(-30).join("\n");
+}
+
 function loadSecrets() {
   const file = path.join(root, "local-secrets.env");
   if (!existsSync(file)) return;
@@ -98,6 +109,19 @@ const accessCode = lan ? lanSecret() : "";
 let child = null;
 let stopping = false;
 let restarts = 0;
+let ready = false;
+
+function failStartup(code) {
+  stopping = true;
+  log(`SchoolNotify could not start. Exit code ${code ?? "unknown"}.`);
+  const detail = recentLog();
+  if (detail) {
+    process.stdout.write("\nStartup error:\n" + detail + "\n");
+  }
+  gateway.close();
+  try { unlinkSync(pidFile); } catch {}
+  process.exit(code || 1);
+}
 
 function startNext() {
   const nextBin = path.join(root, "node_modules", "next", "dist", "bin", "next");
@@ -106,19 +130,29 @@ function startNext() {
     ? [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(internalPort)]
     : [nextBin, "dev", "--hostname", "127.0.0.1", "--port", String(internalPort)];
   log(built ? `starting built SchoolNotify on 127.0.0.1:${internalPort}` : `starting SchoolNotify development server on 127.0.0.1:${internalPort}`);
+  const startedAt = Date.now();
   child = spawn(process.execPath, args, {
     cwd: root,
     env: process.env,
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
-  child.stdout.on("data", (chunk) => appendFileSync(path.join(logDir, "schoolnotify.log"), chunk));
-  child.stderr.on("data", (chunk) => appendFileSync(path.join(logDir, "schoolnotify.log"), chunk));
+  child.stdout.on("data", logChunk);
+  child.stderr.on("data", logChunk);
   child.on("exit", (code) => {
     child = null;
     if (stopping) return;
+    const failedDuringStartup = !ready || Date.now() - startedAt < 20000;
+    if (failedDuringStartup) {
+      failStartup(code || 1);
+      return;
+    }
     restarts += 1;
-    log(`SchoolNotify process stopped with code ${code}. Restarting (${restarts}).`);
+    if (restarts > 3) {
+      failStartup(code || 1);
+      return;
+    }
+    log(`SchoolNotify process stopped with code ${code}. Restarting (${restarts} of 3).`);
     setTimeout(startNext, Math.min(10000, 1000 * restarts));
   });
 }
@@ -178,8 +212,28 @@ const gateway = createServer((req, res) => {
 const pidFile = path.join(dataDir, "schoolnotify.pid");
 writeFileSync(pidFile, String(process.pid));
 
+function probeReady() {
+  const started = Date.now();
+  const timer = setInterval(() => {
+    const probe = httpRequest({ hostname: "127.0.0.1", port: internalPort, path: "/", method: "GET" }, (incoming) => {
+      incoming.resume();
+      if (!ready && incoming.statusCode && incoming.statusCode < 500) {
+        ready = true;
+        clearInterval(timer);
+        log("SchoolNotify backend responded successfully.");
+      }
+    });
+    probe.on("error", () => {});
+    probe.end();
+    if (!ready && Date.now() - started > 90000) {
+      clearInterval(timer);
+      if (!ready && !stopping) failStartup(1);
+    }
+  }, 1000);
+}
+
 gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
-  log(`SchoolNotify is available at http://127.0.0.1:${publicPort}`);
+  log(`SchoolNotify is starting at http://127.0.0.1:${publicPort}`);
   if (lan) {
     log(`School network access is on. Other authorized computers must enter the access code in ${path.join(dataDir, "lan-access.txt")}`);
     log(`LAN access code: ${accessCode}`);
@@ -188,6 +242,7 @@ gateway.listen(publicPort, lan ? "0.0.0.0" : "127.0.0.1", () => {
   }
   log("Installation and this launcher do not send WhatsApp messages.");
   if (/onedrive/i.test(root)) log("SchoolNotify is running from a OneDrive folder. WhatsApp sessions and the browser profile stay in the local application data folder.");
+  probeReady();
 });
 
 startNext();

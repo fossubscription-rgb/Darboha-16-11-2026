@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0."
 title Upgrade FOS SchoolNotify
 echo Finland Oman School - SchoolNotify upgrade
 echo This upgrade keeps the existing database, students, attendance,
@@ -40,7 +40,7 @@ if exist "%DATA%\backups" (
   echo Existing school data folder found. It will not be deleted.
 )
 
-robocopy "%~dp0" "%TARGET%" /E /XD "%DATA%" windows-package windows-package-assets .git .wa-session .wa-temporary .pglite .schoolnotify-data migration-in /XF local-secrets.env *.log /NFL /NDL /NJH /NJS /nc /ns /np
+robocopy "%~dp0." "%TARGET%" /E /XD windows-package windows-package-assets .git .wa-session .wa-temporary .pglite .schoolnotify-data migration-in /XF local-secrets.env *.log /NFL /NDL /NJH /NJS /nc /ns /np
 if errorlevel 8 (
   echo The program files could not be copied.
   pause

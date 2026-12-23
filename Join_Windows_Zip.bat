@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-cd /d "%~dp0"
+cd /d "%~dp0."
 echo Rebuilding FOS_SchoolNotify_Windows.zip from the downloaded parts.
 if not exist "FOS_SchoolNotify_Windows.zip.part1" (
   echo Download every part file into this same folder first.

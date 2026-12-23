@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+cd /d "%~dp0."
 title Stop FOS SchoolNotify
 set "DATA=%LOCALAPPDATA%\FOS-SchoolNotify"
 echo Stopping SchoolNotify on this computer.
