@@ -100,6 +100,17 @@ school network. School IT should allow port 43123 only on the school network
 and can install %LOCALAPPDATA%\FOS-SchoolNotify\lan-cert.cer so browsers trust
 the HTTPS address. Restart school network access after changing HTTPS.
 
+Remote access from anywhere
+cloudflared is included in this package. Employees do not install software or a VPN.
+On the SchoolNotify computer, open Settings, then Remote Access, then Cloudflare setup wizard.
+The wizard warns before public access is enabled.
+After setup, employees open the permanent HTTPS link and see the dashboard directly.
+There is no login page, email verification, username, password, or access code.
+In the Cloudflare tunnel, set the public hostname service to http://127.0.0.1:43125.
+An optional IP restriction can limit which employee addresses may open the link.
+Leave SchoolNotify running on the school computer. Automatic startup and reconnection
+can be turned on in Settings.
+
 Where data is stored
 %LOCALAPPDATA%\FOS-SchoolNotify
 Do not share this folder, backup files, or the WhatsApp session folder.

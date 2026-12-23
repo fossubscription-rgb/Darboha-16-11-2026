@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -44,3 +44,17 @@ const verified = verifyWindowsNative(assets);
 console.log(`Removed Linux-only packages: ${removed.join(", ") || "none"}`);
 console.log(`Installed Windows packages: ${installed.join(", ")}`);
 console.log(`Verified Next.js ${verified.nextVersion} with ${verified.swcBinary}`);
+
+const cloudflaredDir = path.join(assets, "runtime", "cloudflared");
+const cloudflaredExe = path.join(cloudflaredDir, "cloudflared.exe");
+mkdirSync(cloudflaredDir, { recursive: true });
+if (!existsSync(cloudflaredExe)) {
+  const downloaded = spawnSync("curl", ["-fsSL", "-o", cloudflaredExe, "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe"], {
+    stdio: "inherit",
+  });
+  if (downloaded.status !== 0) throw new Error("Could not download cloudflared.exe for the Windows package.");
+}
+const header = readFileSync(cloudflaredExe).subarray(0, 2).toString("utf8");
+if (header !== "MZ") throw new Error("Bundled cloudflared.exe is not a Windows program.");
+writeFileSync(path.join(cloudflaredDir, "VERSION.txt"), "cloudflared windows amd64\n");
+console.log(`Bundled ${cloudflaredExe}`);
